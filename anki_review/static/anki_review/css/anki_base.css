@@ -448,7 +448,11 @@ details[open] > .ie-groupe-entete .edition-ligne-meta::before { transform: rotat
 }
 .ie-apercu-bande--recto { background: var(--indigo); }
 .ie-apercu-bande--verso { background: var(--anki-accent); }
-.ie-apercu-contenu { flex: 1; padding: 14px 16px; font-size: .92rem; line-height: 1.5; }
+.ie-apercu-contenu { flex: 1; min-width: 0; padding: 14px 16px; font-size: .92rem; line-height: 1.5; overflow-wrap: anywhere; }
+/* Formule display plus large que l'écran (mobile) : elle défile dans son
+   bloc au lieu d'élargir toute la page. */
+.ie-apercu-contenu .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.ie-apercu { overflow: hidden; }
 /* 506px = largeur utile réelle d'une image en révision (carte plafonnée à
    560px, moins la bordure et le padding de .question-bloc/.reponse-contenu
    dans reviser.css) — pour qu'une image ne paraisse pas plus grande ici
