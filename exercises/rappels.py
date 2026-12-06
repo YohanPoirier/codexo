@@ -81,7 +81,10 @@ def rendre_rappels(texte, images=None):
     texte  : contenu de Theme.rappels
     images : dictionnaire {nom de fichier: adresse} des images du thème
     """
-    texte = textwrap.dedent(texte or "").strip()
+    # Un formulaire HTML (le champ de l'admin) envoie les retours à la ligne en « \r\n » : sans
+    # cette normalisation, les blocs ```python exec ne seraient pas reconnus (leur motif attend « \n »).
+    texte = (texte or "").replace("\r\n", "\n").replace("\r", "\n")
+    texte = textwrap.dedent(texte).strip()
     if not texte:
         return mark_safe("")
 

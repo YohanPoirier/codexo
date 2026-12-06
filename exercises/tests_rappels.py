@@ -51,6 +51,13 @@ class RenduRappelsTests(TestCase):
         self.assertNotIn("<p><div", html)
         self.assertNotIn("ZZRAPPEL", html)
 
+    def test_retours_a_la_ligne_windows(self):
+        # Le champ de l'admin envoie du « \r\n » : le rendu doit être identique à celui en « \n ».
+        texte = "Avant\n\n```python exec\na = 3\nprint(a)\n```\n\nSoit $x_1$.\n\n- un\n- deux\n"
+        self.assertEqual(rendre_rappels(texte.replace("\n", "\r\n")), rendre_rappels(texte))
+        self.assertIn('class="rappel-exec"', rendre_rappels(texte.replace("\n", "\r\n")))
+        self.assertIn("a = 3\nprint(a)</textarea>", rendre_rappels(texte.replace("\n", "\r\n")))
+
     def test_bloc_python_simple_n_est_pas_executable(self):
         html = rendre_rappels("```python\nprint(1)\n```\n")
         self.assertNotIn("rappel-exec", html)
