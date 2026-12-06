@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from codexo.admin_mixins import SimplifieIndicationCtrlMixin
 
-from .models import Theme, Exercise, TestCase, Hint
+from .models import Theme, Exercise, TestCase, Hint, RappelImage
 
 
 class ExerciseInline(admin.TabularInline):
@@ -15,6 +15,19 @@ class TestCaseInline(admin.TabularInline):
     model = TestCase
     extra = 1
     fields = ("args", "order")
+
+
+class RappelImageInline(admin.TabularInline):
+    model = RappelImage
+    extra = 1
+    fields = ("fichier", "nom_a_ecrire")
+    readonly_fields = ("nom_a_ecrire",)
+    verbose_name = "image des rappels"
+    verbose_name_plural = "Images des rappels"
+
+    @admin.display(description="Nom à écrire dans le Markdown")
+    def nom_a_ecrire(self, obj):
+        return obj.nom if obj.pk else "—"
 
 
 class HintInline(admin.TabularInline):
@@ -32,10 +45,21 @@ class ThemeAdmin(SimplifieIndicationCtrlMixin, admin.ModelAdmin):
     CHAMPS_AVEC_INDICATION_CTRL_SIMPLIFIEE = ("enabled_for_classes",)
 
     list_display = ("name", "slug", "order")
-    inlines = [ExerciseInline]
+    inlines = [ExerciseInline, RappelImageInline]
     filter_horizontal = ("enabled_for_classes",)
     fieldsets = (
         (None, {"fields": ("name", "slug", "description", "order")}),
+        (
+            "Rappels de cours",
+            {
+                "fields": ("rappels",),
+                "description": (
+                    "Texte en Markdown affiché sur la page « Rappels » du thème (bouton en haut de "
+                    "la liste des exercices). Les images se déposent dans le bloc « Images des "
+                    "rappels » en bas de la page, puis s'insèrent avec ![légende](nom-du-fichier)."
+                ),
+            },
+        ),
         (
             "Base de données SQL partagée",
             {

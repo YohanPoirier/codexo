@@ -7,6 +7,14 @@
 <p>{{ theme.description }}</p>
 {% include "exercises/_schema_summary.html" %}
 <ul class="exercise-list">
+  {% if a_des_rappels %}
+    <li class="rappels-row">
+      <a href="{% url 'rappels' theme.slug %}">
+        <span class="status-badge">📖</span>
+        <span class="exercise-title">Rappels</span>
+      </a>
+    </li>
+  {% endif %}
   {% for exercise in exercises %}
     <li>
       {% if exercise.id in locked_ids %}

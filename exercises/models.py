@@ -1,4 +1,7 @@
+import os
+
 from django.conf import settings
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.utils import timezone
 
@@ -31,6 +34,17 @@ class Theme(models.Model):
         verbose_name="classes",
         related_name="enabled_themes",
         blank=True,
+    )
+    rappels = models.TextField(
+        "rappels de cours",
+        blank=True,
+        help_text=(
+            "Rappels de cours du thème, en Markdown. Laisser vide = pas de ligne « Rappels » "
+            "dans la liste des exercices. Formules : $…$ (dans une ligne) et $$…$$ (centrées). "
+            "Images : les ajouter dans le bloc « Images des rappels » plus bas, puis les insérer "
+            "avec ![légende](nom-du-fichier.png). Code exécutable par l'étudiant : bloc de code "
+            "ouvert par ```python exec (un bloc ```python normal reste du simple affichage)."
+        ),
     )
 
     class Meta:
@@ -88,6 +102,42 @@ class Theme(models.Model):
         if not user.is_authenticated or user.classe_id is None:
             return True
         return any(c.id == user.classe_id for c in self.enabled_for_classes.all())
+
+
+def _chemin_image_rappel(instance, filename):
+    # Un dossier par thème : deux thèmes peuvent ainsi avoir chacun un « schema.png ».
+    return f"rappels/{instance.theme.slug}/{filename}"
+
+
+class RappelImage(models.Model):
+    """Image (photo, schéma PNG/SVG…) utilisable dans les rappels de cours d'un thème.
+    Dans le Markdown, on l'insère par son nom de fichier : ![légende](schema.svg) — voir
+    templatetags/rappels.py, qui remplace ce nom par l'adresse réelle du fichier."""
+
+    theme = models.ForeignKey(
+        Theme, verbose_name="thème", related_name="rappel_images", on_delete=models.CASCADE
+    )
+    fichier = models.FileField(
+        "fichier",
+        upload_to=_chemin_image_rappel,
+        validators=[
+            FileExtensionValidator(["png", "jpg", "jpeg", "gif", "webp", "svg"]),
+        ],
+    )
+
+    class Meta:
+        verbose_name = "image des rappels"
+        verbose_name_plural = "images des rappels"
+        ordering = ["fichier"]
+
+    def __str__(self):
+        return self.nom
+
+    @property
+    def nom(self):
+        """Nom du fichier seul (celui à écrire dans le Markdown). Peut différer du nom du
+        fichier envoyé si un fichier de même nom existait déjà : Django ajoute alors un suffixe."""
+        return os.path.basename(self.fichier.name)
 
 
 class Exercise(models.Model):

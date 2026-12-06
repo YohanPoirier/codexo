@@ -21,6 +21,8 @@ def export_exercises_to_json():
             "slug": theme.slug,
             "description": theme.description,
             "sql_setup": theme.sql_setup,
+            # Texte seul : les images des rappels (RappelImage) vivent dans media/, pas dans ce JSON.
+            "rappels": theme.rappels,
             "exercises": [],
         }
         for ex in theme.exercises.order_by("order"):

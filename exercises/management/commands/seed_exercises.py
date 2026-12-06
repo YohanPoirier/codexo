@@ -58,6 +58,10 @@ class Command(BaseCommand):
             theme.description = theme_data["description"]
             theme.order = order
             theme.sql_setup = theme_data.get("sql_setup", "")
+            # Clé absente du JSON (fichier plus ancien) : on laisse les rappels en base intacts
+            # plutôt que de les vider.
+            if "rappels" in theme_data:
+                theme.rappels = theme_data["rappels"]
             theme.save(skip_reorder=True)
 
             for ex_order, ex_data in enumerate(theme_data["exercises"]):

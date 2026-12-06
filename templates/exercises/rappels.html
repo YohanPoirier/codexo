@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Rappels — {{ theme.name }} — Codexo{% endblock %}
+{% block content %}
+<a class="lien-retour" href="{% url 'exercise_list' theme.slug %}">← {{ theme.name }}</a>
+<span class="eyebrow">Rappels de cours</span>
+<h1>{{ theme.name }}</h1>
+
+<div class="rappels">{{ rappels_html }}</div>
+
+<p class="rappels-suite"><a href="{% url 'exercise_list' theme.slug %}">Passer aux exercices →</a></p>
+
+{# KaTeX : formules $…$ et $$…$$ des rappels (même version que la partie Anki). #}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+// Rendu des formules une fois KaTeX chargé (scripts « defer » : exécutés dans l'ordre, après
+// le parsing de la page). Une formule invalide s'affiche en rouge au lieu de bloquer la page.
+window.addEventListener("load", function () {
+  if (typeof renderMathInElement !== "function") return;
+  renderMathInElement(document.querySelector(".rappels"), {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+    ],
+    throwOnError: false,
+  });
+});
+</script>
+
+{% if a_blocs_exec %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script>
+const RAPPELS_WORKER_URL = "{% static 'js/sandbox-worker.js' %}";
+</script>
+<script src="{% static 'js/rappels.js' %}"></script>
+{% endif %}
+{% endblock %}

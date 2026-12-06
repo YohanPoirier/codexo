@@ -16,6 +16,7 @@ from django.views.decorators.csrf import csrf_protect
 
 from accounts.models import User, Classe
 from .models import Theme, Exercise, Result, Abandonment, Hint, HintReveal, DemandeAide, StepperUsage
+from .rappels import a_des_rappels, rappels_html
 
 # Durée pendant laquelle un exercice est verrouillé après un abandon (voir abandon_exercise
 # ci-dessous). Passé ce délai, l'étudiant peut retenter l'exercice normalement.
@@ -126,6 +127,31 @@ def exercise_list(request, theme_slug):
             "locked_ids": locked_ids,
             "locked_retry_at": locked_retry_at,
             "schema_summary": theme.schema_summary,
+            "a_des_rappels": a_des_rappels(theme),
+        },
+    )
+
+
+@login_required
+def rappels(request, theme_slug):
+    """Rappels de cours d'un thème (Theme.rappels, en Markdown) : une page unique, ouverte
+    depuis la ligne « Rappels » en haut de la liste des exercices. Même règle de visibilité
+    que le thème ; un thème sans rappels renvoie vers sa liste d'exercices."""
+    theme = get_object_or_404(Theme, slug=theme_slug)
+    if not theme.is_visible_for(request.user):
+        messages.info(request, f"« {theme.name} » n'est pas disponible pour ta classe.")
+        return redirect("theme_list")
+    if not a_des_rappels(theme):
+        return redirect("exercise_list", theme_slug=theme.slug)
+    html = rappels_html(theme)
+    return render(
+        request,
+        "exercises/rappels.html",
+        {
+            "theme": theme,
+            "rappels_html": html,
+            # Éditeur + moteur Python chargés seulement si la page contient du code exécutable.
+            "a_blocs_exec": 'class="rappel-exec"' in html,
         },
     )
 

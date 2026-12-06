@@ -908,3 +908,59 @@ a.next-exercise-btn {
 }
 a.next-exercise-btn:hover { background: var(--indigo-deep); }
 @media (max-width: 600px) { a.next-exercise-btn { display: block; text-align: center; } }
+
+/* --- Rappels de cours d'un thème (ajout du 06/12/2026) ---
+   Ligne « Rappels » en tête de la liste des exercices : même gabarit que les exercices
+   (.exercise-list), fond teinté ambre pour la distinguer. */
+.exercise-list li.rappels-row a {
+  background: #fbf1de; border-color: var(--amber);
+}
+.exercise-list li.rappels-row a:hover { border-color: var(--indigo); }
+.exercise-list li.rappels-row .status-badge {
+  border: none; background: transparent; font-size: 1.15rem;
+}
+.exercise-list li.rappels-row .exercise-title { color: #7a5410; }
+
+/* Page « Rappels » : mêmes réglages que .statement (énoncés), plus titres, tableaux, images. */
+.rappels {
+  background: var(--paper-alt); border: 1px solid var(--rule); border-radius: var(--radius);
+  padding: 24px 26px; margin: 18px 0 22px;
+  font-size: 1.08rem; line-height: 1.65;
+}
+.rappels > :first-child { margin-top: 0; }
+.rappels > :last-child { margin-bottom: 0; }
+.rappels p { margin: 0 0 12px; }
+.rappels h2, .rappels h3, .rappels h4 { margin: 1.4em 0 .5em; }
+.rappels h2 { font-size: 1.35rem; padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
+.rappels h3 { font-size: 1.15rem; }
+.rappels h4 { font-size: 1.02rem; }
+.rappels ul, .rappels ol { margin: 0 0 12px; padding-left: 22px; }
+.rappels blockquote {
+  margin: 0 0 12px; padding: 2px 16px; border-left: 3px solid var(--amber); color: var(--ink-soft);
+}
+.rappels code {
+  background: var(--paper); color: var(--indigo-deep); padding: 2px 6px;
+  border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: .88em;
+}
+.rappels pre {
+  background: var(--paper); color: var(--ink); border: 1px solid var(--rule);
+  padding: 14px 16px; border-radius: 8px; overflow-x: auto; margin: 0 0 14px;
+  font-size: .88rem; line-height: 1.5;
+}
+.rappels pre code { background: none; border: none; padding: 0; color: inherit; }
+.rappels table { border-collapse: collapse; margin: 0 0 14px; max-width: 100%; display: block; overflow-x: auto; }
+.rappels th, .rappels td { border: 1px solid var(--rule); padding: 6px 12px; text-align: left; }
+.rappels th { background: var(--paper); }
+.rappels img { max-width: 100%; height: auto; display: block; margin: 8px auto 14px; }
+.rappels .katex-display { overflow-x: auto; overflow-y: hidden; }
+.rappels-suite { text-align: right; margin: 0 0 24px; }
+
+/* Bloc de code exécutable dans les rappels (```python exec) */
+.rappel-exec { margin: 0 0 18px; }
+.rappel-exec .CodeMirror { height: auto; border-radius: var(--radius) var(--radius) 0 0; font-size: .9rem; }
+.rappel-exec .actions { margin: 10px 0 12px; }
+.rappel-exec .sandbox-output { margin-bottom: 0; min-height: 48px; background: var(--paper); }
+@media (max-width: 480px) {
+  .rappels { padding: 18px 16px; font-size: 1rem; }
+  .rappel-exec button { width: 100%; text-align: center; }
+}
