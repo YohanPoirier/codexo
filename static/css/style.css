@@ -964,6 +964,21 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappels .katex-display { overflow-x: auto; overflow-y: hidden; }
 .rappels-suite { text-align: right; margin: 0 0 24px; }
 
+/* Structure d'un cadre (voir exercises/rappels.py, _structurer) : la notion d'abord, puis des blocs
+   étiquetés « Syntaxe », « Exemple(s) » et « Remarques ». */
+.rappels-bloc { margin-top: 20px; }
+.rappels-bloc > h3:first-child {
+  display: inline-block; margin: 0 0 10px; padding: 2px 10px; border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace; font-size: .72rem; font-weight: 600;
+  letter-spacing: .09em; text-transform: uppercase;
+  background: var(--paper-alt); color: var(--ink-soft);
+}
+.rappels-bloc-syntaxe > h3:first-child { background: #e4e8f3; color: var(--indigo); }
+.rappels-bloc-exemple > h3:first-child { background: #e1efe6; color: var(--ok); }
+.rappels-bloc-remarques > h3:first-child { background: #f6e6c6; color: #7a5410; }
+.rappels-bloc > :last-child { margin-bottom: 0; }
+.rappels-bloc-remarques ul { margin-bottom: 0; }
+
 /* Bloc de code exécutable dans les rappels (```python exec) : UN SEUL bloc CLAIR (comme les blocs
    de code simples du cours : l'exemple accompagne le cours, il ne doit pas dominer la page) qui
    réunit le code (éditeur modifiable, de la hauteur de son contenu), la barre de boutons et le

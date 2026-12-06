@@ -11,6 +11,7 @@ le rendu sous forme de simples jetons alphanumériques, puis remis APRÈS le net
 """
 import re
 import textwrap
+import unicodedata
 
 import bleach
 import markdown as md
@@ -89,6 +90,32 @@ def _resoudre_images(texte, images):
     return _IMAGE_MARKDOWN.sub(remplacer, texte)
 
 
+def _type_de_bloc(titre):
+    """Type d'un sous-titre (### …) : « Syntaxe », « Exemple(s) », « Remarque(s) » (accents et
+    majuscules ignorés) ; tout autre sous-titre reste un bloc « autre »."""
+    t = unicodedata.normalize("NFD", re.sub(r"<[^>]+>", "", titre)).encode("ascii", "ignore").decode().lower().strip()
+    for debut, type_ in (("syntaxe", "syntaxe"), ("exemple", "exemple"), ("remarque", "remarques")):
+        if t.startswith(debut):
+            return type_
+    return "autre"
+
+
+def _structurer(section):
+    """Structure un cadre (<h2> + contenu) : le texte d'introduction (la notion) est regroupé, puis
+    chaque sous-titre <h3> ouvre un bloc typé (syntaxe, exemple, remarques) mis en forme en CSS."""
+    morceaux = re.split(r"(?=<h3>)", section)
+    debut, blocs = morceaux[0], morceaux[1:]
+    m = re.match(r"(<h2>.*?</h2>)(.*)", debut, re.DOTALL)
+    if m and m.group(2).strip():
+        debut = f'{m.group(1)}<div class="rappels-notion">{m.group(2)}</div>'
+    sortie = [debut]
+    for bloc in blocs:
+        titre = re.match(r"<h3>(.*?)</h3>", bloc, re.DOTALL)
+        type_ = _type_de_bloc(titre.group(1)) if titre else "autre"
+        sortie.append(f'<div class="rappels-bloc rappels-bloc-{type_}">{bloc}</div>')
+    return "".join(sortie)
+
+
 def rendre_rappels(texte, images=None):
     """Convertit le Markdown des rappels en HTML sûr.
 
@@ -152,10 +179,12 @@ def rendre_rappels(texte, images=None):
     for jeton, contenu in mis_de_cote.items():
         html = html.replace(f"<p>{jeton}</p>", contenu).replace(jeton, contenu)
 
-    # 5. Un cadre par titre : chaque <h2> ouvre une nouvelle section (cadre propre en CSS).
+    # 5. Structure de chaque cadre, puis un cadre par titre : chaque <h2> ouvre une nouvelle section (cadre propre en CSS).
     # Un éventuel texte avant le premier titre forme son propre cadre.
     sections = [morceau for morceau in re.split(r"(?=<h2>)", html) if morceau.strip()]
-    html = "".join(f'<section class="rappels-section">{morceau}</section>' for morceau in sections)
+    html = "".join(
+        f'<section class="rappels-section">{_structurer(morceau)}</section>' for morceau in sections
+    )
     return mark_safe(html)
 
 
