@@ -1,7 +1,7 @@
 // Blocs de code exécutables des « Rappels » d'un thème (```python exec dans le Markdown).
 //
-// Chaque bloc devient un éditeur modifiable (CodeMirror) avec « Exécuter », « Arrêter » et
-// « Réinitialiser » (retour au code d'origine). Les modifications ne sont pas conservées. Le moteur est le même que celui du bac à sable (sandbox-worker.js :
+// Chaque bloc devient un éditeur modifiable (CodeMirror) avec trois petites icônes dans le coin
+// haut droit : exécuter, arrêter et réinitialiser (retour au code d'origine). Les modifications ne sont pas conservées. Le moteur est le même que celui du bac à sable (sandbox-worker.js :
 // Pyodide dans un worker, donc interruptible). Il n'y a qu'UN worker pour toute la page,
 // partagé par les blocs : un seul bloc s'exécute à la fois, et chaque exécution repart d'un
 // espace de noms vide (rien n'est partagé d'un bloc à l'autre, voir sandbox-worker.js).
@@ -96,8 +96,17 @@
   function boutonsPrets() {
     etats.forEach(function (e) {
       e.runBtn.disabled = !ready || actif !== null;
-      e.runBtn.textContent = !ready ? "Chargement de Python…" : "Exécuter";
+      e.runBtn.title = !ready ? "Chargement de Python…" : "Exécuter (Ctrl+Entrée)";
+      e.runBtn.hidden = actif === e; // pendant l'exécution, l'icône d'arrêt prend sa place
       e.stopBtn.hidden = actif !== e;
+    });
+  }
+
+  // Python n'a pas pu être chargé : on le dit dans la zone de résultat de chaque exemple.
+  function erreurChargement() {
+    etats.forEach(function (e) {
+      e.runBtn.title = "Erreur de chargement de Python";
+      afficher(e, false, "Erreur de chargement de Python (réseau ?). Recharge la page pour réessayer.", null);
     });
   }
 
@@ -129,14 +138,14 @@
         boutonsPrets();
         afficher(fini, false, msg.error, null);
       } else if (msg.type === "fatal") {
-        etats.forEach(function (e) { e.runBtn.textContent = "Erreur de chargement de Python"; });
+        erreurChargement();
       }
     };
 
     w.onerror = function () {
       if (w !== worker) return;
       if (!ready) {
-        etats.forEach(function (e) { e.runBtn.textContent = "Erreur de chargement de Python"; });
+        erreurChargement();
         return;
       }
       const fini = actif;

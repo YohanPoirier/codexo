@@ -964,46 +964,75 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappels .katex-display { overflow-x: auto; overflow-y: hidden; }
 .rappels-suite { text-align: right; margin: 0 0 24px; }
 
-/* Bloc de code exécutable dans les rappels (```python exec) : UN SEUL bloc sombre qui réunit le
-   code (éditeur modifiable, de la hauteur de son contenu), la barre de boutons et le résultat,
-   séparés par de fines lignes. Le .CodeMirror global impose 220 px minimum et 300 px par défaut. */
+/* Bloc de code exécutable dans les rappels (```python exec) : UN SEUL bloc CLAIR (comme les blocs
+   de code simples du cours : l'exemple accompagne le cours, il ne doit pas dominer la page) qui
+   réunit le code (éditeur modifiable, de la hauteur de son contenu), la barre de boutons et le
+   résultat, séparés par de fines lignes. Le .CodeMirror global est sombre (pages d'exercices,
+   où le code est le cœur de la page) avec des !important : on les contre ici explicitement. */
 .rappel-exec {
-  margin: 0 0 18px; background: var(--indigo-deep); border-radius: var(--radius); overflow: hidden;
+  margin: 0 0 14px; background: var(--paper); border: 1px solid var(--rule);
+  border-radius: 8px; overflow: hidden;
 }
 .rappel-exec [hidden] { display: none !important; }
-.rappel-exec .CodeMirror { height: auto; min-height: 0; font-size: .92rem; border-radius: 0; }
+.rappel-exec .CodeMirror {
+  height: auto; min-height: 0; border-radius: 0; font-size: .92rem;
+  background: transparent !important; color: var(--ink) !important;
+}
 .rappel-exec .CodeMirror-focused { outline: none; }
+.rappel-exec .CodeMirror-gutters {
+  background: transparent !important; border-right: 1px solid var(--rule);
+}
+.rappel-exec .CodeMirror-linenumber { color: #a49d8a; }
+.rappel-exec .CodeMirror-cursor { border-left: 2px solid var(--indigo) !important; }
+.rappel-exec .CodeMirror-selected { background: rgba(43,58,103,.15) !important; }
+.rappel-exec .cm-s-default .cm-keyword    { color: #7a4aa8 !important; }
+.rappel-exec .cm-s-default .cm-def,
+.rappel-exec .cm-s-default .cm-variable-2 { color: var(--indigo) !important; }
+.rappel-exec .cm-s-default .cm-variable,
+.rappel-exec .cm-s-default .cm-property,
+.rappel-exec .cm-s-default .cm-operator,
+.rappel-exec .cm-s-default .cm-bracket    { color: var(--ink) !important; }
+.rappel-exec .cm-s-default .cm-variable-3,
+.rappel-exec .cm-s-default .cm-type       { color: #1d7a6a !important; }
+.rappel-exec .cm-s-default .cm-string     { color: var(--ok) !important; }
+.rappel-exec .cm-s-default .cm-string-2   { color: #8a5a14 !important; }
+.rappel-exec .cm-s-default .cm-number,
+.rappel-exec .cm-s-default .cm-atom       { color: #b05a1a !important; }
+.rappel-exec .cm-s-default .cm-comment    { color: #7b8590 !important; }
+.rappel-exec .cm-s-default .cm-builtin    { color: #2a6f97 !important; }
+.rappel-exec .cm-s-default .cm-meta,
+.rappel-exec .cm-s-default .cm-qualifier  { color: var(--ink-soft) !important; }
+.rappel-exec .cm-s-default .cm-error      { color: var(--err) !important; }
 
-/* Barre de boutons : discrète, sur une seule ligne (même sur mobile). */
-.rappel-exec .actions {
-  flex-direction: row; align-items: center; gap: 8px; margin: 0; padding: 8px 12px;
-  border-top: 1px solid rgba(255,255,255,.1);
+/* Outils : petites icônes (lecture, arrêt, remise à zéro) dans le coin haut droit de l'éditeur. */
+.rappel-exec-editeur { position: relative; }
+.rappel-exec .CodeMirror pre.CodeMirror-line { padding-right: 76px; } /* le texte passe sous les icônes sinon */
+.rappel-exec-outils { position: absolute; top: 6px; right: 6px; z-index: 10; display: flex; gap: 4px; }
+.rappel-exec-outils button {
+  display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+  background: transparent; color: var(--ink-soft); border: 1px solid transparent; border-radius: 6px;
+  cursor: pointer;
 }
-.rappel-exec button.run-btn, .rappel-exec button.stop-btn, .rappel-exec button.reset-btn {
-  width: auto; padding: 6px 14px; font-size: .85rem; border-radius: 6px;
-}
-.rappel-exec button.run-btn { background: var(--amber); color: var(--indigo-deep); }
-.rappel-exec button.run-btn:hover { background: #e59d3a; }
-.rappel-exec button.run-btn:disabled { background: rgba(255,255,255,.15); color: rgba(255,255,255,.55); }
-.rappel-exec button.reset-btn {
-  background: transparent; color: #c9d0e6; border: 1px solid rgba(255,255,255,.25);
-}
-.rappel-exec button.reset-btn:hover { border-color: #fff; color: #fff; }
+.rappel-exec-outils button:hover { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+.rappel-exec-outils button:disabled { opacity: .35; cursor: wait; background: transparent; color: var(--ink-soft); }
+.rappel-exec-outils .rappel-exec-stop { color: var(--err); }
+.rappel-exec-outils .rappel-exec-stop:hover { background: var(--err); border-color: var(--err); color: #fff; }
+@media (pointer: coarse) { .rappel-exec-outils button { width: 36px; height: 36px; } }
 
-/* Résultat : même bloc, juste une ligne de séparation et un fond un peu plus sombre. */
+/* Résultat : même bloc et même fond que le code, séparé seulement par une fine ligne. */
 .rappel-exec .sandbox-output {
   margin: 0; padding: 10px 16px; min-height: 0; border: none; border-radius: 0;
-  border-top: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.18);
+  border-top: 1px solid var(--rule); background: transparent;
 }
 .rappel-exec .sandbox-block { background: none; border: none; padding: 0; margin: 0; }
 .rappel-exec .sandbox-block + .sandbox-block { margin-top: 8px; }
 /* Le <pre> de la sortie ne doit pas hériter du cadre des blocs de code de .rappels. */
 .rappel-exec .sandbox-block pre {
   background: none; border: none; border-radius: 0; padding: 0; margin: 0;
-  color: #eef1fb; font-size: .92rem; white-space: pre-wrap; overflow: visible;
+  font-size: .92rem; white-space: pre-wrap; overflow: visible;
 }
-.rappel-exec .sandbox-error pre { color: #ff9b86; }
-.rappel-exec .sandbox-notice pre { color: #f2c46d; }
+.rappel-exec .sandbox-error pre { color: #8a3320; }
+.rappel-exec .sandbox-notice pre { color: #7a5410; }
 @media (max-width: 480px) {
   .rappels-section { padding: 18px 16px; font-size: 1rem; }
   .rappels-section > h2:first-child { margin: -18px -16px 16px; padding: 10px 16px; }

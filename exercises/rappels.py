@@ -44,6 +44,20 @@ def _attribut_autorise(tag, name, value):
     return False
 
 
+def _icone(contenu):
+    return (
+        '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" '
+        f'fill="currentColor">{contenu}</svg>'
+    )
+
+
+_ICONE_LECTURE = _icone('<path d="M4 2.5v11l9-5.5z"/>')
+_ICONE_ARRET = _icone('<rect x="3.5" y="3.5" width="9" height="9" rx="1"/>')
+_ICONE_RESET = _icone(  # flèche « retour » (Bootstrap Icons, licence MIT)
+    '<path fill-rule="evenodd" d="M8 3a5 5 0 1 1-4.546 2.914.5.5 0 0 0-.908-.417A6 6 0 1 0 8 2z"/>'
+    '<path d="M8 4.466V.534a.25.25 0 0 0-.41-.192L5.23 2.308a.25.25 0 0 0 0 .384l2.36 1.966A.25.25 0 0 0 8 4.466"/>'
+)
+
 # Bloc exécutable : ```python exec … ``` (la balise « exec » est le seul marqueur).
 _BLOC_EXEC = re.compile(
     r"^```[ \t]*python[ \t]+exec[ \t]*\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL
@@ -100,13 +114,18 @@ def rendre_rappels(texte, images=None):
         code = m.group(1).rstrip("\n")
         html = (
             '<div class="rappel-exec">'
+            '<div class="rappel-exec-editeur">'
             f'<textarea class="rappel-exec-code" spellcheck="false">{escape(code)}</textarea>'
-            '<div class="actions">'
-            '<button type="button" class="run-btn rappel-exec-run" disabled>Chargement de Python…</button>'
-            '<button type="button" class="stop-btn rappel-exec-stop" hidden>Arrêter</button>'
-            '<button type="button" class="reset-btn rappel-exec-reset" hidden '
-            'title="Remettre le code d\'origine">Réinitialiser</button>'
-            "</div>"
+            # Petites icônes dans le coin haut droit de l'éditeur : lecture, arrêt (à la place de
+            # la lecture pendant l'exécution) et remise à zéro (seulement si le code est modifié).
+            '<div class="rappel-exec-outils">'
+            f'<button type="button" class="rappel-exec-reset" hidden title="Remettre le code d\'origine" '
+            f'aria-label="Remettre le code d\'origine">{_ICONE_RESET}</button>'
+            f'<button type="button" class="rappel-exec-run" disabled title="Chargement de Python…" '
+            f'aria-label="Exécuter">{_ICONE_LECTURE}</button>'
+            f'<button type="button" class="rappel-exec-stop" hidden title="Arrêter" '
+            f'aria-label="Arrêter">{_ICONE_ARRET}</button>'
+            "</div></div>"
             '<div class="sandbox-output rappel-exec-output" aria-live="polite" hidden></div>'
             "</div>"
         )
