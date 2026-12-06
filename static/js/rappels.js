@@ -59,6 +59,10 @@
         },
       });
     }
+    // « Réinitialiser » n'apparaît que si le code a été modifié.
+    const majReset = function () { etat.resetBtn.hidden = code(etat) === etat.initial; };
+    if (etat.cm) etat.cm.on("change", majReset);
+    else textarea.addEventListener("input", majReset);
     return etat;
   });
 
@@ -72,6 +76,7 @@
   }
 
   function afficher(etat, enCours, erreur, notice) {
+    etat.output.hidden = false; // le cadre de résultat n'apparaît qu'après la première exécution
     let html = "";
     if (etat.printed) {
       let t = etat.printed.replace(/\n$/, "");

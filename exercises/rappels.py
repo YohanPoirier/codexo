@@ -104,12 +104,11 @@ def rendre_rappels(texte, images=None):
             '<div class="actions">'
             '<button type="button" class="run-btn rappel-exec-run" disabled>Chargement de Python…</button>'
             '<button type="button" class="stop-btn rappel-exec-stop" hidden>Arrêter</button>'
-            '<button type="button" class="reset-btn rappel-exec-reset" '
+            '<button type="button" class="reset-btn rappel-exec-reset" hidden '
             'title="Remettre le code d\'origine">Réinitialiser</button>'
             "</div>"
-            '<div class="sandbox-output rappel-exec-output" aria-live="polite">'
-            '<p class="sandbox-placeholder">Le résultat de l\'exécution apparaîtra ici.</p>'
-            "</div></div>"
+            '<div class="sandbox-output rappel-exec-output" aria-live="polite" hidden></div>'
+            "</div>"
         )
         return "\n\n" + garder(html) + "\n\n"
 
