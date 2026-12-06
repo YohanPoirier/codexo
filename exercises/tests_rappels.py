@@ -26,6 +26,15 @@ class RenduRappelsTests(TestCase):
         self.assertIn("<table>", html)
         self.assertIn("<td>1</td>", html)
 
+    def test_un_cadre_par_titre(self):
+        html = rendre_rappels("Intro\n\n## A\n\ntexte\n\n```python exec\nprint(1)\n```\n\n## B\n\n- x\n")
+        self.assertEqual(html.count('<section class="rappels-section">'), 3)  # intro + A + B
+        self.assertEqual(html.count("</section>"), 3)
+        self.assertTrue(html.startswith('<section class="rappels-section"><p>Intro</p>'))
+        # le bloc exécutable reste dans la section A, avant le titre B
+        self.assertLess(html.index("rappel-exec"), html.index("<h2>B</h2>"))
+        self.assertEqual(rendre_rappels("## Seul\n\ntexte").count("<section"), 1)
+
     def test_formules_protegees_du_markdown(self):
         # Les _ et \ ne doivent pas être interprétés comme du Markdown.
         html = rendre_rappels("Soit $x_1 + y_2$ puis\n\n$$\\sum_{i=1}^n i_k$$\n")

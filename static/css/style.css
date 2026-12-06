@@ -921,14 +921,17 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 }
 .exercise-list li.rappels-row .exercise-title { color: #7a5410; }
 
-/* Page « Rappels » : mêmes réglages que .statement (énoncés), plus titres, tableaux, images. */
-.rappels {
-  background: var(--paper-alt); border: 1px solid var(--rule); border-radius: var(--radius);
-  padding: 24px 26px; margin: 18px 0 22px;
+/* Page « Rappels » : un cadre par titre (<section class="rappels-section">, voir
+   exercises/rappels.py) sur le fond de la page, avec un fond de cadre plus clair que celui des
+   énoncés pour faciliter la lecture. */
+.rappels { margin: 18px 0 22px; }
+.rappels-section {
+  background: #fcfaf5; border: 1px solid var(--rule); border-radius: var(--radius);
+  padding: 22px 26px; margin-bottom: 18px;
   font-size: 1.08rem; line-height: 1.65;
 }
-.rappels > :first-child { margin-top: 0; }
-.rappels > :last-child { margin-bottom: 0; }
+.rappels-section > :first-child { margin-top: 0; }
+.rappels-section > :last-child { margin-bottom: 0; }
 .rappels p { margin: 0 0 12px; }
 .rappels h2, .rappels h3, .rappels h4 { margin: 1.4em 0 .5em; }
 .rappels h2 { font-size: 1.35rem; padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
@@ -961,6 +964,6 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappel-exec .actions { margin: 10px 0 12px; }
 .rappel-exec .sandbox-output { margin-bottom: 0; min-height: 48px; background: var(--paper); }
 @media (max-width: 480px) {
-  .rappels { padding: 18px 16px; font-size: 1rem; }
+  .rappels-section { padding: 18px 16px; font-size: 1rem; }
   .rappel-exec button { width: 100%; text-align: center; }
 }

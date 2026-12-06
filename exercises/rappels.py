@@ -133,6 +133,11 @@ def rendre_rappels(texte, images=None):
     # 4. Remise en place. Les blocs exécutables sortent de leur <p> (un <div> n'a rien à y faire).
     for jeton, contenu in mis_de_cote.items():
         html = html.replace(f"<p>{jeton}</p>", contenu).replace(jeton, contenu)
+
+    # 5. Un cadre par titre : chaque <h2> ouvre une nouvelle section (cadre propre en CSS).
+    # Un éventuel texte avant le premier titre forme son propre cadre.
+    sections = [morceau for morceau in re.split(r"(?=<h2>)", html) if morceau.strip()]
+    html = "".join(f'<section class="rappels-section">{morceau}</section>' for morceau in sections)
     return mark_safe(html)
 
 
