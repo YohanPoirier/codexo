@@ -910,16 +910,18 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 @media (max-width: 600px) { a.next-exercise-btn { display: block; text-align: center; } }
 
 /* --- Rappels de cours d'un thème (ajout du 06/12/2026) ---
-   Ligne « Rappels » en tête de la liste des exercices : même gabarit que les exercices
-   (.exercise-list), fond teinté ambre pour la distinguer. */
+   Ligne « Rappels de cours » en tête de la liste des exercices : fond plus clair que les
+   exercices, liseré indigo à gauche, icône de livre, sous-titre et flèche à droite. */
 .exercise-list li.rappels-row a {
-  background: #fbf1de; border-color: var(--amber);
+  background: #fffdf7; border-left: 6px solid var(--indigo);
 }
-.exercise-list li.rappels-row a:hover { border-color: var(--indigo); }
-.exercise-list li.rappels-row .status-badge {
-  border: none; background: transparent; font-size: 1.15rem;
-}
-.exercise-list li.rappels-row .exercise-title { color: #7a5410; }
+.exercise-list li.rappels-row a:hover { border-color: var(--indigo); background: #fff; }
+.rappels-liste + .exercise-list { margin-top: 18px; } /* liste d'exercices juste après la ligne Rappels */
+.rappels-row-icone { flex-shrink: 0; color: var(--indigo); }
+.rappels-row-texte { display: flex; flex-direction: column; flex: 1; line-height: 1.35; }
+.rappels-row-texte strong { color: var(--indigo-deep); }
+.rappels-row-texte small { color: var(--ink-soft); font-size: .85rem; }
+.rappels-row-fleche { color: var(--indigo); font-size: 1.2rem; flex-shrink: 0; }
 
 /* Page « Rappels » : un cadre par titre (<section class="rappels-section">, voir
    exercises/rappels.py) sur le fond de la page, avec un fond de cadre plus clair que celui des
@@ -1000,24 +1002,42 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappel-exec .CodeMirror-linenumber { color: #a49d8a; }
 .rappel-exec .CodeMirror-cursor { border-left: 2px solid var(--indigo) !important; }
 .rappel-exec .CodeMirror-selected { background: rgba(43,58,103,.15) !important; }
-.rappel-exec .cm-s-default .cm-keyword    { color: #7a4aa8 !important; }
+.rappel-exec .cm-s-default .cm-keyword,
+.rappels pre.rappel-colore .cm-s-default .cm-keyword { color: #7a4aa8 !important; }
 .rappel-exec .cm-s-default .cm-def,
-.rappel-exec .cm-s-default .cm-variable-2 { color: var(--indigo) !important; }
+.rappels pre.rappel-colore .cm-s-default .cm-def,
+.rappel-exec .cm-s-default .cm-variable-2,
+.rappels pre.rappel-colore .cm-s-default .cm-variable-2 { color: var(--indigo) !important; }
 .rappel-exec .cm-s-default .cm-variable,
+.rappels pre.rappel-colore .cm-s-default .cm-variable,
 .rappel-exec .cm-s-default .cm-property,
+.rappels pre.rappel-colore .cm-s-default .cm-property,
 .rappel-exec .cm-s-default .cm-operator,
-.rappel-exec .cm-s-default .cm-bracket    { color: var(--ink) !important; }
+.rappels pre.rappel-colore .cm-s-default .cm-operator,
+.rappel-exec .cm-s-default .cm-bracket,
+.rappels pre.rappel-colore .cm-s-default .cm-bracket { color: var(--ink) !important; }
 .rappel-exec .cm-s-default .cm-variable-3,
-.rappel-exec .cm-s-default .cm-type       { color: #1d7a6a !important; }
-.rappel-exec .cm-s-default .cm-string     { color: var(--ok) !important; }
-.rappel-exec .cm-s-default .cm-string-2   { color: #8a5a14 !important; }
+.rappels pre.rappel-colore .cm-s-default .cm-variable-3,
+.rappel-exec .cm-s-default .cm-type,
+.rappels pre.rappel-colore .cm-s-default .cm-type { color: #1d7a6a !important; }
+.rappel-exec .cm-s-default .cm-string,
+.rappels pre.rappel-colore .cm-s-default .cm-string { color: var(--ok) !important; }
+.rappel-exec .cm-s-default .cm-string-2,
+.rappels pre.rappel-colore .cm-s-default .cm-string-2 { color: #8a5a14 !important; }
 .rappel-exec .cm-s-default .cm-number,
-.rappel-exec .cm-s-default .cm-atom       { color: #b05a1a !important; }
-.rappel-exec .cm-s-default .cm-comment    { color: #7b8590 !important; }
-.rappel-exec .cm-s-default .cm-builtin    { color: #2a6f97 !important; }
+.rappels pre.rappel-colore .cm-s-default .cm-number,
+.rappel-exec .cm-s-default .cm-atom,
+.rappels pre.rappel-colore .cm-s-default .cm-atom { color: #b05a1a !important; }
+.rappel-exec .cm-s-default .cm-comment,
+.rappels pre.rappel-colore .cm-s-default .cm-comment { color: #7b8590 !important; }
+.rappel-exec .cm-s-default .cm-builtin,
+.rappels pre.rappel-colore .cm-s-default .cm-builtin { color: #2a6f97 !important; }
 .rappel-exec .cm-s-default .cm-meta,
-.rappel-exec .cm-s-default .cm-qualifier  { color: var(--ink-soft) !important; }
-.rappel-exec .cm-s-default .cm-error      { color: var(--err) !important; }
+.rappels pre.rappel-colore .cm-s-default .cm-meta,
+.rappel-exec .cm-s-default .cm-qualifier,
+.rappels pre.rappel-colore .cm-s-default .cm-qualifier { color: var(--ink-soft) !important; }
+.rappel-exec .cm-s-default .cm-error,
+.rappels pre.rappel-colore .cm-s-default .cm-error { color: var(--err) !important; }
 
 /* Outils : petites icônes (lecture, arrêt, remise à zéro) dans le coin haut droit de l'éditeur. */
 .rappel-exec-editeur { position: relative; }

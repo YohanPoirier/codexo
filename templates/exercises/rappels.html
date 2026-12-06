@@ -29,10 +29,18 @@ window.addEventListener("load", function () {
 });
 </script>
 
-{% if a_blocs_exec %}
+{% if a_blocs_exec or a_code_colore %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+{% endif %}
+{% if a_code_colore %}
+{# Coloration seule (pas d'éditeur) des blocs de code non exécutables : python et sql. #}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/runmode/runmode.min.js"></script>
+<script src="{% static 'js/rappels-coloration.js' %}"></script>
+{% endif %}
+{% if a_blocs_exec %}
 <script>
 const RAPPELS_WORKER_URL = "{% static 'js/sandbox-worker.js' %}";
 </script>

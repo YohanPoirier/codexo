@@ -5,16 +5,23 @@
 <a class="lien-retour" href="{% url 'theme_list' %}">← Thèmes</a>
 <h1>{{ theme.name }}</h1>
 <p>{{ theme.description }}</p>
-{% include "exercises/_schema_summary.html" %}
-<ul class="exercise-list">
-  {% if a_des_rappels %}
+{# Ligne « Rappels de cours » : tout en haut, avant la description des tables des thèmes SQL. #}
+{% if a_des_rappels %}
+<ul class="exercise-list rappels-liste">
     <li class="rappels-row">
       <a href="{% url 'rappels' theme.slug %}">
-        <span class="status-badge">📖</span>
-        <span class="exercise-title">Rappels</span>
+        <svg class="rappels-row-icone" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16"/><path d="M9 7.5h7"/></svg>
+        <span class="rappels-row-texte">
+          <strong>Rappels de cours</strong>
+          <small>À lire avant de commencer</small>
+        </span>
+        <span class="rappels-row-fleche" aria-hidden="true">→</span>
       </a>
     </li>
-  {% endif %}
+</ul>
+{% endif %}
+{% include "exercises/_schema_summary.html" %}
+<ul class="exercise-list">
   {% for exercise in exercises %}
     <li>
       {% if exercise.id in locked_ids %}

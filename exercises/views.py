@@ -152,6 +152,9 @@ def rappels(request, theme_slug):
             "rappels_html": html,
             # Éditeur + moteur Python chargés seulement si la page contient du code exécutable.
             "a_blocs_exec": 'class="rappel-exec"' in html,
+            # Coloration syntaxique (CodeMirror en lecture seule) des blocs ```python et ```sql
+            # non exécutables : chargée seulement si la page contient un bloc de code balisé.
+            "a_code_colore": 'class="language-' in html,
         },
     )
 

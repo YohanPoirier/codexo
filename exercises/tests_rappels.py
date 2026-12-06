@@ -113,11 +113,21 @@ class VuesRappelsTests(TestCase):
         r = self.client.get(reverse("exercise_list", args=["vide"]))
         self.assertNotContains(r, "rappels-row")
 
+    def test_ligne_rappels_avant_la_description_des_tables_sql(self):
+        Theme.objects.filter(pk=self.theme.pk).update(
+            sql_setup="CREATE TABLE livres (id INTEGER PRIMARY KEY, titre TEXT);"
+        )
+        self.client.force_login(self.eleve)
+        r = self.client.get(reverse("exercise_list", args=["boucles"]))
+        html = r.content.decode()
+        self.assertIn("schema-summary", html)
+        self.assertLess(html.index("rappels-row"), html.index("schema-summary"))
+
     def test_page(self):
         self.client.force_login(self.eleve)
         r = self.client.get(reverse("rappels", args=["boucles"]))
         self.assertContains(r, "<strong>boucle</strong>")
-        self.assertNotContains(r, "codemirror")  # pas de code exécutable : rien à charger
+        self.assertNotContains(r, "codemirror")  # ni code exécutable ni bloc coloré : rien à charger
 
     def test_page_avec_code_executable_charge_l_editeur(self):
         Theme.objects.filter(pk=self.theme.pk).update(rappels="```python exec\nprint(1)\n```")
@@ -125,6 +135,23 @@ class VuesRappelsTests(TestCase):
         r = self.client.get(reverse("rappels", args=["boucles"]))
         self.assertContains(r, "codemirror")
         self.assertContains(r, "js/rappels.js")
+        self.assertNotContains(r, "rappels-coloration.js")  # pas de bloc non exécutable à colorer
+
+    def test_page_avec_bloc_sql_charge_la_coloration_seule(self):
+        Theme.objects.filter(pk=self.theme.pk).update(rappels="```sql\nSELECT titre FROM livres;\n```")
+        self.client.force_login(self.eleve)
+        r = self.client.get(reverse("rappels", args=["boucles"]))
+        self.assertContains(r, 'class="language-sql"')
+        self.assertContains(r, "mode/sql/sql.min.js")
+        self.assertContains(r, "rappels-coloration.js")
+        self.assertNotContains(r, "js/rappels.js")  # ni éditeur ni moteur Python
+
+    def test_page_avec_bloc_python_simple_charge_la_coloration(self):
+        Theme.objects.filter(pk=self.theme.pk).update(rappels="```python\nx = 1\n```")
+        self.client.force_login(self.eleve)
+        r = self.client.get(reverse("rappels", args=["boucles"]))
+        self.assertContains(r, "rappels-coloration.js")
+        self.assertNotContains(r, "js/rappels.js")
 
     def test_sans_rappels_redirige_vers_les_exercices(self):
         self.client.force_login(self.eleve)
