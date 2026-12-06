@@ -57,6 +57,8 @@ class RenduRappelsTests(TestCase):
         html = rendre_rappels("Avant\n\n```python exec\nfor i in range(3):\n    print('<b>', i)\n```\n\nAprès")
         self.assertIn('class="rappel-exec"', html)
         self.assertIn("print(&#x27;&lt;b&gt;&#x27;, i)", html)
+        self.assertNotIn("readonly", html)  # l'étudiant peut modifier le code
+        self.assertIn("rappel-exec-reset", html)
         self.assertNotIn("<p><div", html)
         self.assertNotIn("ZZRAPPEL", html)
 

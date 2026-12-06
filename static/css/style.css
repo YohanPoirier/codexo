@@ -964,13 +964,11 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappels .katex-display { overflow-x: auto; overflow-y: hidden; }
 .rappels-suite { text-align: right; margin: 0 0 24px; }
 
-/* Bloc de code exécutable dans les rappels (```python exec) : éditeur en lecture seule, de la
+/* Bloc de code exécutable dans les rappels (```python exec) : éditeur modifiable, de la
    hauteur de son contenu (le .CodeMirror global impose 220 px minimum), résultat dans un
    seul cadre, sans sous-cadres ni titres. */
 .rappel-exec { margin: 0 0 18px; }
 .rappel-exec .CodeMirror { height: auto; min-height: 0; font-size: .92rem; }
-.rappel-exec .CodeMirror-cursors { visibility: hidden !important; }
-.rappel-exec .CodeMirror-focused { outline: none; }
 .rappel-exec .actions { margin: 10px 0 12px; }
 .rappel-exec .sandbox-output { margin-bottom: 0; min-height: 0; background: var(--paper); }
 .rappel-exec .sandbox-block { background: none; border: none; padding: 0; margin: 0; }
