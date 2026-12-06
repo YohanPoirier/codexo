@@ -1,7 +1,7 @@
 // Blocs de code exécutables des « Rappels » d'un thème (```python exec dans le Markdown).
 //
-// Chaque bloc devient un petit éditeur (CodeMirror) avec « Exécuter », « Arrêter » et
-// « Réinitialiser ». Le moteur est le même que celui du bac à sable (sandbox-worker.js :
+// Chaque bloc devient un éditeur en LECTURE SEULE (CodeMirror : l'étudiant lit et exécute le
+// code de l'exemple, il ne le modifie pas) avec « Exécuter » et « Arrêter ». Le moteur est le même que celui du bac à sable (sandbox-worker.js :
 // Pyodide dans un worker, donc interruptible). Il n'y a qu'UN worker pour toute la page,
 // partagé par les blocs : un seul bloc s'exécute à la fois, et chaque exécution repart d'un
 // espace de noms vide (rien n'est partagé d'un bloc à l'autre, voir sandbox-worker.js).
@@ -22,22 +22,15 @@
     return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
-  function insertTabAtCursor(cm) {
-    if (cm.somethingSelected()) cm.execCommand("indentMore");
-    else cm.replaceSelection("    ", "end");
-  }
-
   // --- Un état par bloc ---
   const etats = blocs.map(function (el) {
     const textarea = el.querySelector(".rappel-exec-code");
     const etat = {
       el: el,
       textarea: textarea,
-      initial: textarea.value,
       cm: null,
       runBtn: el.querySelector(".rappel-exec-run"),
       stopBtn: el.querySelector(".rappel-exec-stop"),
-      resetBtn: el.querySelector(".rappel-exec-reset"),
       output: el.querySelector(".rappel-exec-output"),
       printed: "",
       truncated: false,
@@ -46,6 +39,7 @@
     if (typeof CodeMirror !== "undefined") {
       etat.cm = CodeMirror.fromTextArea(textarea, {
         mode: "python",
+        readOnly: true, // pas de clavier virtuel sur mobile, texte toujours sélectionnable
         lineNumbers: true,
         indentUnit: 4,
         tabSize: 4,
@@ -53,8 +47,6 @@
         viewportMargin: Infinity,
         lineWrapping: true,
         extraKeys: {
-          Tab: insertTabAtCursor,
-          "Shift-Tab": "indentLess",
           "Ctrl-Enter": function () { lancer(etat); },
         },
       });
@@ -67,12 +59,8 @@
   }
 
   // --- Affichage du résultat (mêmes blocs que le bac à sable) ---
-  function bloc(kind, title, text) {
-    return (
-      '<div class="sandbox-block sandbox-' + kind + '">' +
-      '<span class="sandbox-block-title">' + title + "</span>" +
-      "<pre>" + escapeHtml(text) + "</pre></div>"
-    );
+  function bloc(kind, text) {
+    return '<div class="sandbox-block sandbox-' + kind + '"><pre>' + escapeHtml(text) + "</pre></div>";
   }
 
   function afficher(etat, enCours, erreur, notice) {
@@ -80,10 +68,10 @@
     if (etat.printed) {
       let t = etat.printed.replace(/\n$/, "");
       if (etat.truncated) t += "\n… (affichage tronqué)";
-      html += bloc("print", "Affichage (print)", t);
+      html += bloc("print", t);
     }
-    if (erreur) html += bloc("error", "Erreur", erreur.replace(/\n$/, ""));
-    if (notice) html += bloc("notice", "Information", notice);
+    if (erreur) html += bloc("error", erreur.replace(/\n$/, ""));
+    if (notice) html += bloc("notice", notice);
     if (!html) {
       html = enCours
         ? '<p class="sandbox-placeholder">Exécution en cours…</p>'
@@ -180,12 +168,6 @@
     // de transmettre la dernière frappe à l'éditeur avant de lire le code.
     etat.runBtn.addEventListener("click", function () { setTimeout(function () { lancer(etat); }, 150); });
     etat.stopBtn.addEventListener("click", function () { arreter(etat); });
-    etat.resetBtn.addEventListener("click", function () {
-      if (actif === etat) return;
-      if (code(etat) !== etat.initial && !window.confirm("Remettre le code d'origine ? Tes modifications seront perdues.")) return;
-      if (etat.cm) etat.cm.setValue(etat.initial);
-      else etat.textarea.value = etat.initial;
-    });
   });
 
   demarrerWorker();

@@ -100,12 +100,10 @@ def rendre_rappels(texte, images=None):
         code = m.group(1).rstrip("\n")
         html = (
             '<div class="rappel-exec">'
-            f'<textarea class="rappel-exec-code" spellcheck="false">{escape(code)}</textarea>'
+            f'<textarea class="rappel-exec-code" spellcheck="false" readonly>{escape(code)}</textarea>'
             '<div class="actions">'
             '<button type="button" class="run-btn rappel-exec-run" disabled>Chargement de Python…</button>'
             '<button type="button" class="stop-btn rappel-exec-stop" hidden>Arrêter</button>'
-            '<button type="button" class="reset-btn rappel-exec-reset" '
-            'title="Remettre le code d\'origine">Réinitialiser</button>'
             "</div>"
             '<div class="sandbox-output rappel-exec-output" aria-live="polite">'
             '<p class="sandbox-placeholder">Le résultat de l\'exécution apparaîtra ici.</p>'

@@ -931,6 +931,12 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
   font-size: 1.08rem; line-height: 1.65;
 }
 .rappels-section > :first-child { margin-top: 0; }
+/* En-tête du cadre = le titre, sur fond coloré, pleine largeur du cadre. */
+.rappels-section > h2:first-child {
+  margin: -22px -26px 18px; padding: 12px 26px; border-bottom: none;
+  background: var(--indigo); color: #fff;
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+}
 .rappels-section > :last-child { margin-bottom: 0; }
 .rappels p { margin: 0 0 12px; }
 .rappels h2, .rappels h3, .rappels h4 { margin: 1.4em 0 .5em; }
@@ -948,9 +954,9 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappels pre {
   background: var(--paper); color: var(--ink); border: 1px solid var(--rule);
   padding: 14px 16px; border-radius: 8px; overflow-x: auto; margin: 0 0 14px;
-  font-size: .88rem; line-height: 1.5;
+  font-family: 'JetBrains Mono', monospace; font-size: .92rem; line-height: 1.5; /* = .CodeMirror */
 }
-.rappels pre code { background: none; border: none; padding: 0; color: inherit; }
+.rappels pre code { background: none; border: none; padding: 0; color: inherit; font-size: inherit; }
 .rappels table { border-collapse: collapse; margin: 0 0 14px; max-width: 100%; display: block; overflow-x: auto; }
 .rappels th, .rappels td { border: 1px solid var(--rule); padding: 6px 12px; text-align: left; }
 .rappels th { background: var(--paper); }
@@ -958,12 +964,27 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappels .katex-display { overflow-x: auto; overflow-y: hidden; }
 .rappels-suite { text-align: right; margin: 0 0 24px; }
 
-/* Bloc de code exécutable dans les rappels (```python exec) */
+/* Bloc de code exécutable dans les rappels (```python exec) : éditeur en lecture seule, de la
+   hauteur de son contenu (le .CodeMirror global impose 220 px minimum), résultat dans un
+   seul cadre, sans sous-cadres ni titres. */
 .rappel-exec { margin: 0 0 18px; }
-.rappel-exec .CodeMirror { height: auto; border-radius: var(--radius) var(--radius) 0 0; font-size: .9rem; }
+.rappel-exec .CodeMirror { height: auto; min-height: 0; font-size: .92rem; }
+.rappel-exec .CodeMirror-cursors { visibility: hidden !important; }
+.rappel-exec .CodeMirror-focused { outline: none; }
 .rappel-exec .actions { margin: 10px 0 12px; }
-.rappel-exec .sandbox-output { margin-bottom: 0; min-height: 48px; background: var(--paper); }
+.rappel-exec .sandbox-output { margin-bottom: 0; min-height: 0; background: var(--paper); }
+.rappel-exec .sandbox-block { background: none; border: none; padding: 0; margin: 0; }
+.rappel-exec .sandbox-block + .sandbox-block { margin-top: 8px; }
+/* Le <pre> de la sortie ne doit pas hériter du cadre des blocs de code de .rappels. */
+.rappel-exec .sandbox-block pre {
+  background: none; border: none; border-radius: 0; padding: 0; margin: 0;
+  font-size: .92rem; white-space: pre-wrap; overflow: visible;
+}
+.rappel-exec .sandbox-error pre { color: #8a3320; }
+.rappel-exec .sandbox-notice pre { color: #7a5410; }
+.rappel-exec .sandbox-placeholder { margin: 0; }
 @media (max-width: 480px) {
   .rappels-section { padding: 18px 16px; font-size: 1rem; }
+  .rappels-section > h2:first-child { margin: -18px -16px 16px; padding: 10px 16px; }
   .rappel-exec button { width: 100%; text-align: center; }
 }
