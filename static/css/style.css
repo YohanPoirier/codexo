@@ -923,6 +923,9 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappels-row-texte small { color: var(--ink-soft); font-size: .85rem; }
 .rappels-row-fleche { color: var(--indigo); font-size: 1.2rem; flex-shrink: 0; }
 
+/* En-tête de la page : lien « Exercices » puis un seul titre « Rappels : <thème> », serré. */
+.rappels-titre-page { line-height: 1.2; margin: 8px 0 22px; }
+
 /* Page « Rappels » : un cadre par titre (<section class="rappels-section">, voir
    exercises/rappels.py) sur le fond de la page, avec un fond de cadre plus clair que celui des
    énoncés pour faciliter la lecture. */

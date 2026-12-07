@@ -2,9 +2,8 @@
 {% load static %}
 {% block title %}Rappels — {{ theme.name }} — Codexo{% endblock %}
 {% block content %}
-<a class="lien-retour" href="{% url 'exercise_list' theme.slug %}">← {{ theme.name }}</a>
-<span class="eyebrow">Rappels de cours</span>
-<h1>{{ theme.name }}</h1>
+<a class="lien-retour" href="{% url 'exercise_list' theme.slug %}">← Exercices</a>
+<h1 class="rappels-titre-page">Rappels : {{ theme.name }}</h1>
 
 <div class="rappels">{{ rappels_html }}</div>
 
