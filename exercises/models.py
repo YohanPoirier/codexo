@@ -1,7 +1,7 @@
 import os
 
 from django.conf import settings
-from django.core.validators import FileExtensionValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -568,6 +568,30 @@ class StepperUsage(models.Model):
 
     def __str__(self):
         return f"{self.user} : {self.steps} étape(s) de pas à pas sur {self.exercise}"
+
+
+class LectureRappels(models.Model):
+    """Part du cours (page « Rappels » d'un thème) vue à l'écran par un étudiant un jour donné.
+
+    `progression` est comprise entre 0 et 1 : point le plus bas de la page des rappels atteint
+    en la faisant défiler, rapporté à sa hauteur (static/js/rappels-lecture.js ; elle mesure ce
+    qui est passé à l'écran, pas ce qui a été lu). Une ligne par (étudiant, thème, jour), qui
+    garde le maximum de la journée ; la page Trafic en fait le nombre de cours vus et la somme
+    des progressions, par jour et par étudiant."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="lectures_rappels", on_delete=models.CASCADE)
+    theme = models.ForeignKey(Theme, related_name="lectures_rappels", on_delete=models.CASCADE)
+    jour = models.DateField()
+    progression = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(1)])
+
+    class Meta:
+        ordering = ["-jour"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "theme", "jour"], name="une_lecture_par_jour_et_theme"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} : {self.progression:.0%} des rappels de {self.theme} le {self.jour:%d/%m/%Y}"
 
 
 class Result(models.Model):

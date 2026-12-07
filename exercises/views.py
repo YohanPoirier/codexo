@@ -1,5 +1,6 @@
 import itertools
 import json
+import math
 from datetime import datetime, time, timedelta
 
 from django.conf import settings
@@ -15,7 +16,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_protect
 
 from accounts.models import User, Classe
-from .models import Theme, Exercise, Result, Abandonment, Hint, HintReveal, DemandeAide, StepperUsage
+from .models import Theme, Exercise, Result, Abandonment, Hint, HintReveal, DemandeAide, StepperUsage, LectureRappels
 from .rappels import a_des_rappels, rappels_html
 
 # Durée pendant laquelle un exercice est verrouillé après un abandon (voir abandon_exercise
@@ -157,6 +158,35 @@ def rappels(request, theme_slug):
             "a_code_colore": 'class="language-' in html,
         },
     )
+
+
+@login_required
+def rappels_lecture(request, theme_slug):
+    """Enregistre la part du cours vue à l'écran (progression entre 0 et 1), envoyée par
+    navigator.sendBeacon depuis static/js/rappels-lecture.js quand on quitte la page des
+    rappels. Une ligne par (étudiant, thème, jour), qui garde le maximum de la journée ;
+    comptée sur la page Trafic."""
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    theme = get_object_or_404(Theme, slug=theme_slug)
+    if not theme.is_visible_for(request.user):
+        return JsonResponse({"error": "thème indisponible"}, status=403)
+    try:
+        progression = float(request.POST.get("progression", ""))
+    except ValueError:
+        return JsonResponse({"error": "progression invalide"}, status=400)
+    if not math.isfinite(progression):
+        return JsonResponse({"error": "progression invalide"}, status=400)
+    progression = min(max(progression, 0.0), 1.0)
+    if progression > 0:
+        ligne, cree = LectureRappels.objects.get_or_create(
+            user=request.user, theme=theme, jour=timezone.localdate(),
+            defaults={"progression": progression},
+        )
+        if not cree and progression > ligne.progression:
+            ligne.progression = progression
+            ligne.save(update_fields=["progression"])
+    return JsonResponse({"ok": True})
 
 
 def exercice_suivant(user, theme, exercise):
@@ -647,7 +677,8 @@ def trafic(request):
     """
     Page réservée aux profs : pour chaque jour de la période, le nombre de
     tentatives, d'exercices terminés (réussis) et d'abandons (corrigé
-    consulté), avec le détail par étudiant dans une liste déroulante.
+    consulté), de cours vus (pages « Rappels », avec la somme des parts vues, chacune
+    entre 0 et 1) et de pas à pas, avec le détail par étudiant dans une liste déroulante.
 
     Les tentatives et les abandons sont des événements : ils comptent à chaque
     fois qu'ils se produisent. En revanche un exercice n'est compté "fini"
@@ -673,7 +704,7 @@ def trafic(request):
     )
 
     # jour -> {"totaux": {type: nb}, "etudiants": {user_id: {type: nb}}}
-    types = ["tentative", "fini", "abandon", "pas_a_pas"]
+    types = ["tentative", "fini", "abandon", "pas_a_pas", "cours", "cours_somme"]
     jours = {}
 
     def _ajouter(lignes, type_):
@@ -726,6 +757,22 @@ def trafic(request):
         .annotate(nb=Sum("steps"))
     )
     _ajouter(pas_a_pas, "pas_a_pas")
+
+    # Cours : une ligne LectureRappels par (étudiant, thème, jour), de progression entre 0 et 1.
+    # « cours » = nombre de cours vus ce jour-là ; « cours_somme » = somme de leurs progressions.
+    lectures = (
+        LectureRappels.objects.filter(
+            jour__gte=aujourd_hui - timedelta(days=periode - 1), progression__gt=0, user__is_staff=False,
+        )
+        .values("jour", "user_id")
+        .annotate(nb=Count("id"), somme=Sum("progression"))
+    )
+    for ligne in lectures:
+        jour = jours.setdefault(ligne["jour"], {"totaux": dict.fromkeys(types, 0), "etudiants": {}})
+        compteurs = jour["etudiants"].setdefault(ligne["user_id"], dict.fromkeys(types, 0))
+        for cible in (jour["totaux"], compteurs):
+            cible["cours"] += ligne["nb"]
+            cible["cours_somme"] += ligne["somme"]
 
     # Une seule requête pour les noms (et classes) de tous les étudiants concernés.
     ids = {uid for jour in jours.values() for uid in jour["etudiants"]}

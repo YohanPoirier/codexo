@@ -917,6 +917,7 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 }
 .exercise-list li.rappels-row a:hover { border-color: var(--indigo); background: #fff; }
 .rappels-liste + .exercise-list { margin-top: 18px; } /* liste d'exercices juste après la ligne Rappels */
+.trafic-somme { color: var(--ink-soft); font-size: .8rem; white-space: nowrap; }
 .rappels-row-icone { flex-shrink: 0; color: var(--indigo); }
 .rappels-row-texte { display: flex; flex-direction: column; flex: 1; line-height: 1.35; }
 .rappels-row-texte strong { color: var(--indigo-deep); }

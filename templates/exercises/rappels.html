@@ -45,4 +45,5 @@ const RAPPELS_WORKER_URL = "{% static 'js/sandbox-worker.js' %}";
 </script>
 <script src="{% static 'js/rappels.js' %}"></script>
 {% endif %}
+<script src="{% static 'js/rappels-lecture.js' %}" data-url="{% url 'rappels_lecture' theme.slug %}"></script>
 {% endblock %}

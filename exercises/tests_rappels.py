@@ -4,7 +4,7 @@ from django.urls import reverse
 
 from accounts.models import Classe, User
 
-from .models import RappelImage, Theme
+from .models import LectureRappels, RappelImage, Theme
 from .rappels import rendre_rappels
 
 # Mêmes réglages de stockage que tests.py (pas de manifeste de fichiers statiques) + dossier
@@ -181,3 +181,74 @@ class VuesRappelsTests(TestCase):
             r = self.client.get(reverse("rappels", args=["boucles"]))
         self.assertContains(r, 'src="/media/rappels/boucles/schema')
         self.assertContains(r, 'alt="un schéma"')
+
+
+@override_settings(STORAGES=STORAGES_TEST, PAS_A_PAS_ELEVES=False)
+class LectureRappelsTests(TestCase):
+    """Part du cours vue (0 à 1) envoyée par la page des rappels : une ligne par (élève, thème,
+    jour) qui garde le maximum, comptée dans la colonne « Cours » de la page Trafic."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.classe = Classe.objects.create(name="PCSI", slug="pcsi")
+        cls.t1 = Theme.objects.create(name="Boucles", slug="boucles", rappels="## A\n\ntexte")
+        cls.t2 = Theme.objects.create(name="Listes", slug="listes", rappels="## B\n\ntexte")
+        for t in (cls.t1, cls.t2):
+            t.enabled_for_classes.add(cls.classe)
+        cls.ferme = Theme.objects.create(name="Fermé", slug="ferme", rappels="## C\n\ntexte")
+        cls.eleve = User.objects.create_user("eleve-l", "mdp-test-123", role=User.ELEVE, classe=cls.classe)
+        cls.prof = User.objects.create_user("prof-l", "mdp-test-123", role=User.PROF, is_staff=True)
+
+    def envoyer(self, user, theme, valeur):
+        self.client.force_login(user)
+        return self.client.post(reverse("rappels_lecture", args=[theme.slug]), {"progression": valeur})
+
+    def test_enregistre_et_garde_le_maximum(self):
+        self.assertEqual(self.envoyer(self.eleve, self.t1, "0.4").status_code, 200)
+        self.envoyer(self.eleve, self.t1, "0.2")  # moins loin : sans effet
+        self.assertEqual(LectureRappels.objects.get().progression, 0.4)
+        self.envoyer(self.eleve, self.t1, "0.9")
+        self.assertEqual(LectureRappels.objects.count(), 1)
+        self.assertEqual(LectureRappels.objects.get().progression, 0.9)
+
+    def test_valeur_bornee_entre_0_et_1(self):
+        self.envoyer(self.eleve, self.t1, "1.7")
+        self.assertEqual(LectureRappels.objects.get().progression, 1.0)
+
+    def test_zero_ignore_et_valeurs_invalides_refusees(self):
+        self.assertEqual(self.envoyer(self.eleve, self.t1, "0").status_code, 200)
+        self.assertEqual(LectureRappels.objects.count(), 0)
+        for valeur in ("", "abc", "nan", "inf"):
+            with self.subTest(valeur=valeur):
+                self.assertEqual(self.envoyer(self.eleve, self.t1, valeur).status_code, 400)
+        self.assertEqual(LectureRappels.objects.count(), 0)
+
+    def test_get_refuse_anonyme_redirige_theme_indisponible_refuse(self):
+        self.client.force_login(self.eleve)
+        self.assertEqual(self.client.get(reverse("rappels_lecture", args=["boucles"])).status_code, 405)
+        self.assertEqual(self.envoyer(self.eleve, self.ferme, "0.5").status_code, 403)
+        self.client.logout()
+        r = self.client.post(reverse("rappels_lecture", args=["boucles"]), {"progression": "0.5"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(LectureRappels.objects.count(), 0)
+
+    def test_page_des_rappels_charge_le_suivi(self):
+        self.client.force_login(self.eleve)
+        r = self.client.get(reverse("rappels", args=["boucles"]))
+        self.assertContains(r, "js/rappels-lecture.js")
+        self.assertContains(r, reverse("rappels_lecture", args=["boucles"]))
+
+    def test_colonne_cours_dans_trafic(self):
+        self.envoyer(self.eleve, self.t1, "0.5")
+        self.envoyer(self.eleve, self.t2, "1")
+        self.client.force_login(self.prof)
+        r = self.client.get(reverse("trafic"))
+        self.assertContains(r, ">Cours</th>")
+        self.assertContains(r, "<strong>2</strong> cours vus (Σ 1,50)")  # 2 cours, 0,5 + 1
+        self.assertContains(r, 'class="trafic-somme">Σ 1,50</span>')
+
+    def test_staff_non_compte_dans_trafic(self):
+        self.envoyer(self.prof, self.t1, "1")
+        self.client.force_login(self.prof)
+        r = self.client.get(reverse("trafic"))
+        self.assertNotContains(r, "cours vu")

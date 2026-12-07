@@ -20,6 +20,7 @@
         <span><strong>{{ jour.totaux.fini }}</strong> exercice{{ jour.totaux.fini|pluralize }} fini{{ jour.totaux.fini|pluralize }}</span>
         <span><strong>{{ jour.totaux.abandon }}</strong> abandon{{ jour.totaux.abandon|pluralize }}</span>
         <span><strong>{{ jour.totaux.pas_a_pas }}</strong> étape{{ jour.totaux.pas_a_pas|pluralize }} de pas à pas</span>
+        <span><strong>{{ jour.totaux.cours }}</strong> cours vu{{ jour.totaux.cours|pluralize }} (Σ {{ jour.totaux.cours_somme|floatformat:2 }})</span>
       </span>
     </summary>
     <div class="table-scroll">
@@ -31,6 +32,7 @@
             <th class="stats-cell-center">Finis</th>
             <th class="stats-cell-center">Abandons</th>
             <th class="stats-cell-center" title="Nombre de clics sur Avancer / Reculer dans le mode pas à pas">Pas à pas</th>
+            <th class="stats-cell-center" title="Nombre de cours (pages Rappels) vus, et somme des parts vues de ces cours (chacune entre 0 et 1)">Cours</th>
           </tr>
         </thead>
         <tbody>
@@ -57,6 +59,7 @@
               <td class="stats-cell-center{% if not d.fini %} trafic-zero{% endif %}">{{ d.fini }}</td>
               <td class="stats-cell-center{% if not d.abandon %} trafic-zero{% endif %}">{{ d.abandon }}</td>
               <td class="stats-cell-center{% if not d.pas_a_pas %} trafic-zero{% endif %}">{{ d.pas_a_pas }}</td>
+              <td class="stats-cell-center{% if not d.cours %} trafic-zero{% endif %}">{{ d.cours }}{% if d.cours %} <span class="trafic-somme">Σ {{ d.cours_somme|floatformat:2 }}</span>{% endif %}</td>
             </tr>
           {% endfor %}
         </tbody>
