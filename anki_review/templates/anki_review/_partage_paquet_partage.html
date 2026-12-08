@@ -1,0 +1,59 @@
+{% load anki_extras %}
+  <details class="ie-groupe" data-cle="partage-{{ groupe.deck.id }}-{{ groupe.cree_par.id }}">
+    <summary class="ie-groupe-entete edition-ligne edition-ligne--paquet">
+      <div class="ie-ligne-gauche">
+        {% if groupe.tout_deja %}
+          <span class="ie-voyant ie-voyant--identique js-voyant-groupe" title="Tu as déjà tout ce paquet"></span>
+        {% else %}
+          <span class="ie-voyant ie-voyant--absente js-voyant-groupe" title="Une ou plusieurs cartes te manquent"></span>
+        {% endif %}
+        <div class="edition-ligne-titre">
+          <span>{{ groupe.deck.nom }}</span>
+          <span class="edition-ligne-meta">{{ groupe.notes|length }} carte{{ groupe.notes|length|pluralize }} · partagé par {{ groupe.cree_par|default:"un élève" }}</span>
+        </div>
+      </div>
+      <div class="edition-actions" onclick="event.stopPropagation()">
+        {% if not user.is_staff and not groupe.tout_deja %}
+          <form method="post" action="{% url 'anki_review:ajouter_paquet_partage' groupe.deck.id groupe.cree_par.id %}" class="js-ajout-paquet" style="display:contents;">
+            {% csrf_token %}
+            <button type="submit" class="ie-btn-action">Tout ajouter</button>
+          </form>
+        {% endif %}
+      </div>
+    </summary>
+    <ul class="edition-liste ie-sous-liste">
+      {% for item in groupe.notes %}
+        <li class="edition-ligne ie-sous-ligne">
+          <span class="ie-ligne-gauche">
+            <span class="ie-voyant ie-voyant--{% if item.statut == 'deja' %}identique{% else %}absente{% endif %}"
+                  title="{% if item.statut == 'deja' %}Déjà dans ta révision{% else %}Pas encore ajoutée{% endif %}"></span>
+            {{ item.note.titre_affichage|truncatechars:60 }}{% if item.note.sens_affichage %} <span class="ie-sens">{{ item.note.sens_affichage }}</span>{% endif %}
+          </span>
+          <div class="edition-actions">
+            <button type="button" class="edition-icone-btn" title="Aperçu"
+                    onclick="document.getElementById('apercu-{{ item.note.id }}').hidden = !document.getElementById('apercu-{{ item.note.id }}').hidden">
+              👁️
+            </button>
+            {% if not user.is_staff and item.statut == 'absente' %}
+              <form method="post" action="{% url 'anki_review:ajouter_carte_partagee' item.note.id %}" class="js-ajout-note" style="display:contents;">
+                {% csrf_token %}
+                <button type="submit" class="ie-btn-action">Ajouter</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+        <li class="ie-apercu" id="apercu-{{ item.note.id }}" hidden>
+          {% with bandes=item.note.bandes_apercu %}
+            <div class="ie-apercu-section">
+              <span class="ie-apercu-bande ie-apercu-bande--{% if bandes.0 == 'R' %}recto{% else %}verso{% endif %}">{{ bandes.0 }}</span>
+              <div class="ie-apercu-contenu">{{ item.note.question|resoudre_images }}</div>
+            </div>
+            <div class="ie-apercu-section">
+              <span class="ie-apercu-bande ie-apercu-bande--{% if bandes.1 == 'R' %}recto{% else %}verso{% endif %}">{{ bandes.1 }}</span>
+              <div class="ie-apercu-contenu">{{ item.note.reponse|resoudre_images }}</div>
+            </div>
+          {% endwith %}
+        </li>
+      {% endfor %}
+    </ul>
+  </details>

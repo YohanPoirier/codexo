@@ -119,3 +119,30 @@ class ImportParGuidTests(TestCase):
         Note.objects.filter(pk__in=[self.n_p.pk, self.n_a.pk]).update(partagee_avec_classe=False)
         resume = importer_apkg(apkg(), self.zoe)
         self.assertEqual((resume["notes_creees"], resume["notes_recuperees"]), (1, 0))
+
+
+@override_settings(**CONFIG)
+class PartageRangeParMatiereTests(TestCase):
+    """Dans « Partagé par la classe », les paquets des autres élèves sont rangés par matière,
+    puis partie, puis paquet — comme « Mes paquets »."""
+
+    def test_les_paquets_partages_sont_ranges_par_matiere_et_partie(self):
+        ami, zoe = eleve("ami-m"), eleve("zoe-m")
+        anglais = Deck.objects.create(nom="Vocabulaire", slug="vocab-m", cree_par=ami, matiere="anglais")
+        elec = Deck.objects.create(
+            nom="C1 - Bases", slug="c1-m", cree_par=ami, matiere="physique", partie="Électricité")
+        libre = Deck.objects.create(nom="Divers", slug="divers-m", cree_par=ami)
+        copie(ami, anglais, "mot", guid="g-m-1")
+        copie(ami, elec, "loi d'Ohm", guid="g-m-2")
+        copie(ami, libre, "autre", guid="g-m-3")
+
+        self.client.force_login(zoe)
+        page = self.client.get(reverse("anki_review:partage_etudiants"))
+        self.assertEqual(page.status_code, 200)
+        matieres = {m["valeur"]: m for m in page.context["matieres_partagees"]}
+        self.assertEqual(set(matieres), {"anglais", "physique", "sans-matiere"})
+        self.assertEqual([p["nom"] for p in matieres["physique"]["parties"]], ["Électricité"])
+        self.assertEqual(matieres["physique"]["parties"][0]["paquets"][0]["deck"], elec)
+        self.assertEqual(matieres["anglais"]["paquets"][0]["deck"], anglais)
+        self.assertContains(page, "Électricité")
+        self.assertContains(page, "C1 - Bases")

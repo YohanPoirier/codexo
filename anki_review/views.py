@@ -1070,7 +1070,8 @@ def partage_etudiants(request):
       avec un bouton "tout partager"/"tout retirer"
     - groupes_partages : les cartes partagées par les autres, regroupées par
       (paquet source, partageur) — un même bouton "tout ajouter" pour
-      chaque groupe, avec le voyant global du groupe.
+      chaque groupe, avec le voyant global du groupe ; matieres_partagees
+      range ces groupes par matière, partie, paquet (comme mes_matieres).
     """
     mes_notes = Note.objects.filter(cree_par=request.user).select_related("deck").order_by("-modifie_le")
 
@@ -1112,13 +1113,21 @@ def partage_etudiants(request):
         groupe = groupes_partages.setdefault(cle, {"deck": note.deck, "cree_par": note.cree_par, "notes": []})
         groupe["notes"].append({"note": note, "statut": statut})
 
-    groupes_partages = list(groupes_partages.values())
+    groupes_partages = sorted(
+        groupes_partages.values(),
+        key=lambda g: (_cle_tri_texte(g["deck"].nom), _cle_tri_texte(str(g["cree_par"] or ""))),
+    )
     for groupe in groupes_partages:
         groupe["tout_deja"] = all(item["statut"] == "deja" for item in groupe["notes"])
+
+    # Même rangement que « mes paquets » : matière, puis partie, puis paquet (un groupe par
+    # paquet source et par partageur). Les paquets sans matière vont dans « Sans matière ».
+    matieres_partagees = _grouper_matieres(groupes_partages)
 
     return render(request, "anki_review/partage_etudiants.html", {
         "mes_matieres": mes_matieres,
         "groupes_partages": groupes_partages,
+        "matieres_partagees": matieres_partagees,
     })
 
 
