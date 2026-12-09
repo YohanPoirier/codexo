@@ -993,6 +993,10 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappel-exec {
   margin: 0 0 14px; background: var(--paper); border: 1px solid var(--rule);
   border-radius: 8px; overflow: hidden;
+  /* Contexte d'empilement propre : les z-index internes (boutons, CodeMirror) restent À L'INTÉRIEUR
+     du bloc. Sans cela, le bouton « Exécuter » (z-index 10) passait devant l'en-tête collant
+     (z-index 10 aussi, placé avant dans la page) quand on faisait défiler. */
+  isolation: isolate;
 }
 .rappel-exec [hidden] { display: none !important; }
 .rappel-exec .CodeMirror {
@@ -1043,20 +1047,40 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappel-exec .cm-s-default .cm-error,
 .rappels pre.rappel-colore .cm-s-default .cm-error { color: var(--err) !important; }
 
-/* Outils : petites icônes (lecture, arrêt, remise à zéro) dans le coin haut droit de l'éditeur. */
+/* Outils, dans le coin haut droit de l'éditeur : « Exécuter » bien visible (bouton plein, avec son
+   libellé sur écran large), « Arrêter » à sa place pendant l'exécution, et une petite icône de
+   remise à zéro (visible seulement si le code a été modifié). */
 .rappel-exec-editeur { position: relative; }
-.rappel-exec .CodeMirror pre.CodeMirror-line { padding-right: 76px; } /* le texte passe sous les icônes sinon */
-.rappel-exec-outils { position: absolute; top: 6px; right: 6px; z-index: 10; display: flex; gap: 4px; }
+.rappel-exec .CodeMirror pre.CodeMirror-line { padding-right: 96px; } /* le texte passe sous les boutons sinon */
+.rappel-exec-outils { position: absolute; top: 6px; right: 6px; z-index: 10; display: flex; align-items: center; gap: 6px; }
 .rappel-exec-outils button {
-  display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
-  background: transparent; color: var(--ink-soft); border: 1px solid transparent; border-radius: 6px;
-  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-width: 32px;
+  padding: 0; background: transparent; color: var(--ink-soft); border: 1px solid transparent;
+  border-radius: 6px; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 600;
 }
+.rappel-exec-outils button svg { width: 16px; height: 16px; flex-shrink: 0; }
 .rappel-exec-outils button:hover { background: var(--indigo); border-color: var(--indigo); color: #fff; }
 .rappel-exec-outils button:disabled { opacity: .35; cursor: wait; background: transparent; color: var(--ink-soft); }
-.rappel-exec-outils .rappel-exec-stop { color: var(--err); }
-.rappel-exec-outils .rappel-exec-stop:hover { background: var(--err); border-color: var(--err); color: #fff; }
-@media (pointer: coarse) { .rappel-exec-outils button { width: 36px; height: 36px; } }
+.rappel-exec-outils .rappel-exec-run {
+  background: var(--indigo); border-color: var(--indigo); color: #fff;
+  box-shadow: 0 1px 3px rgba(28,39,71,.25);
+}
+.rappel-exec-outils .rappel-exec-run:hover { background: var(--indigo-deep); border-color: var(--indigo-deep); }
+.rappel-exec-outils .rappel-exec-run:disabled { background: var(--indigo); border-color: var(--indigo); color: #fff; opacity: .45; box-shadow: none; }
+.rappel-exec-outils .rappel-exec-stop {
+  background: var(--err); border-color: var(--err); color: #fff; box-shadow: 0 1px 3px rgba(28,39,71,.25);
+}
+.rappel-exec-outils .rappel-exec-stop:hover { background: var(--err); border-color: var(--err); filter: brightness(.9); }
+@media (min-width: 481px) {
+  .rappel-exec .CodeMirror pre.CodeMirror-line { padding-right: 150px; }
+  .rappel-exec-outils .rappel-exec-run, .rappel-exec-outils .rappel-exec-stop { padding: 0 12px 0 10px; }
+  .rappel-exec-outils .rappel-exec-run::after { content: "Exécuter"; }
+  .rappel-exec-outils .rappel-exec-stop::after { content: "Arrêter"; }
+}
+@media (pointer: coarse) {
+  .rappel-exec-outils button { height: 38px; min-width: 38px; }
+  .rappel-exec .CodeMirror pre.CodeMirror-line { padding-right: 100px; }
+}
 
 /* Résultat : même bloc et même fond que le code, séparé seulement par une fine ligne. */
 .rappel-exec .sandbox-output {
