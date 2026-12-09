@@ -18,38 +18,30 @@ let pyodide = null;
 // Exécution dans un espace de noms frais à chaque fois (comme pour les exercices, voir
 // __EXEC_NS__ dans exercise.js) : une variable définie lors d'une exécution précédente ne
 // reste pas disponible par erreur. Les print() sont envoyés à la page par setStdout (voir
-// plus bas) ; seule l'erreur éventuelle est renvoyée ici, sous une forme SIMPLIFIÉE (pas de
-// « Traceback », pas de « File "<code>" ») :
-//     Erreur à la ligne 6 :
-//         print(resultat)
+// plus bas) ; seule l'erreur éventuelle est renvoyée ici, sous une forme SIMPLIFIÉE : le numéro
+// de ligne du programme, puis le message de Python (pas de « Traceback », pas de File "<code>",
+// pas de recopie de la ligne ; l'icône est ajoutée par le CSS, voir .sandbox-error) :
+//     Ligne 6
 //     NameError: name 'resultat' is not defined
-// On ne garde que la dernière ligne de l'étudiant (celle où l'erreur se produit, et le nom de la
-// fonction si elle est dedans) : une récursion infinie ne produit plus des centaines de lignes.
+// Seule la dernière ligne de l'étudiant est gardée (celle où l'erreur se produit, même dans une
+// fonction) : une récursion infinie ne produit plus des centaines de lignes.
 const RUNNER = `
 import sys, traceback
 
 __sb_error__ = None
 __sb_ns__ = {"__name__": "__main__"}
 
-def __sb_ligne__(n):
-    lignes = __SB_CODE__.splitlines()
-    return lignes[n - 1].strip() if n and 0 < n <= len(lignes) else ""
+def __sb_formater__(ligne, message):
+    return ("Ligne %d\\n" % ligne if ligne else "") + message
 
 try:
     exec(compile(__SB_CODE__, "<code>", "exec"), __sb_ns__)
 except SyntaxError as _e:
-    _texte = (_e.text or "").strip() or __sb_ligne__(_e.lineno)
-    _debut = "Erreur à la ligne %d :" % _e.lineno if _e.lineno else "Erreur :"
-    __sb_error__ = _debut + ("\\n    " + _texte if _texte else "") + "\\n%s: %s" % (type(_e).__name__, _e.msg)
+    __sb_error__ = __sb_formater__(_e.lineno, "%s: %s" % (type(_e).__name__, _e.msg))
 except BaseException as _e:
     _msg = "".join(traceback.format_exception_only(type(_e), _e)).strip()
     _etapes = [f for f in traceback.extract_tb(_e.__traceback__) if f.filename == "<code>"]
-    if _etapes:
-        _f = _etapes[-1]
-        _ou = "" if _f.name == "<module>" else " (dans la fonction %s)" % _f.name
-        __sb_error__ = "Erreur à la ligne %d%s :\\n    %s\\n%s" % (_f.lineno, _ou, __sb_ligne__(_f.lineno), _msg)
-    else:
-        __sb_error__ = _msg
+    __sb_error__ = __sb_formater__(_etapes[-1].lineno if _etapes else None, _msg)
 finally:
     sys.stdout.flush()
 `;
