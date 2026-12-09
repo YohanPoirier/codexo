@@ -1062,11 +1062,11 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 .rappel-exec .CodeMirror pre.CodeMirror-line { padding-right: 96px; } /* le texte passe sous les boutons sinon */
 .rappel-exec-outils { position: absolute; top: 6px; right: 6px; z-index: 10; display: flex; align-items: center; gap: 6px; }
 .rappel-exec-outils button {
-  display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-width: 32px;
+  display: flex; align-items: center; justify-content: center; gap: 5px; height: 28px; min-width: 28px;
   padding: 0; background: transparent; color: var(--ink-soft); border: 1px solid transparent;
   border-radius: 6px; cursor: pointer; font: inherit; font-size: .82rem; font-weight: 600;
 }
-.rappel-exec-outils button svg { width: 16px; height: 16px; flex-shrink: 0; }
+.rappel-exec-outils button svg { width: 14px; height: 14px; flex-shrink: 0; }
 .rappel-exec-outils button:hover { background: var(--indigo); border-color: var(--indigo); color: #fff; }
 .rappel-exec-outils button:disabled { opacity: .35; cursor: wait; background: transparent; color: var(--ink-soft); }
 .rappel-exec-outils .rappel-exec-run {
@@ -1080,14 +1080,14 @@ a.next-exercise-btn:hover { background: var(--indigo-deep); }
 }
 .rappel-exec-outils .rappel-exec-stop:hover { background: var(--err); border-color: var(--err); filter: brightness(.9); }
 @media (min-width: 481px) {
-  .rappel-exec .CodeMirror pre.CodeMirror-line { padding-right: 150px; }
-  .rappel-exec-outils .rappel-exec-run, .rappel-exec-outils .rappel-exec-stop { padding: 0 12px 0 10px; }
+  .rappel-exec .CodeMirror pre.CodeMirror-line { padding-right: 132px; }
+  .rappel-exec-outils .rappel-exec-run, .rappel-exec-outils .rappel-exec-stop { padding: 0 10px 0 8px; }
   .rappel-exec-outils .rappel-exec-run::after { content: "Exécuter"; }
   .rappel-exec-outils .rappel-exec-stop::after { content: "Arrêter"; }
 }
 @media (pointer: coarse) {
-  .rappel-exec-outils button { height: 38px; min-width: 38px; }
-  .rappel-exec .CodeMirror pre.CodeMirror-line { padding-right: 100px; }
+  .rappel-exec-outils button { height: 34px; min-width: 34px; }
+  .rappel-exec .CodeMirror pre.CodeMirror-line { padding-right: 92px; }
 }
 
 /* Résultat : même bloc et même fond que le code, séparé seulement par une fine ligne. */
