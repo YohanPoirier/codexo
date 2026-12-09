@@ -146,3 +146,82 @@ class PartageRangeParMatiereTests(TestCase):
         self.assertEqual(matieres["anglais"]["paquets"][0]["deck"], anglais)
         self.assertContains(page, "Électricité")
         self.assertContains(page, "C1 - Bases")
+
+    def test_etat_de_recuperation_par_paquet_partie_et_matiere(self):
+        ami, zoe = eleve("ami-e"), eleve("zoe-e")
+        c1 = Deck.objects.create(nom="C1", slug="c1-e", cree_par=ami, matiere="physique", partie="Électricité")
+        c2 = Deck.objects.create(nom="C2", slug="c2-e", cree_par=ami, matiere="physique", partie="Ondes")
+        n1 = copie(ami, c1, "Ohm", guid="g-e-1")
+        copie(ami, c1, "Nœuds", guid="g-e-2")
+        copie(ami, c2, "Onde", guid="g-e-3")
+        # Zoé a déjà une des deux cartes d'Électricité, rien en Ondes.
+        Card.objects.create(note=n1, etudiant=zoe, deck=Deck.objects.create(nom="Mien", slug="mien-e", cree_par=zoe))
+
+        self.client.force_login(zoe)
+        page = self.client.get(reverse("anki_review:partage_etudiants"))
+        physique = page.context["matieres_partagees"][0]
+        parties = {p["nom"]: p for p in physique["parties"]}
+        self.assertEqual(parties["Électricité"]["etat"], "differente")
+        self.assertEqual(parties["Ondes"]["etat"], "absente")
+        self.assertEqual(physique["etat"], "differente")
+        self.assertContains(page, 'class="ie-btn-action js-ajout-partie"')
+
+        # Tout récupéré : la matière et les parties passent au vert, plus de bouton « Tout ajouter ».
+        for paquet in (c1, c2):
+            self.client.post(reverse("anki_review:ajouter_paquet_partage", args=[paquet.id, ami.id]), **AJAX)
+        page = self.client.get(reverse("anki_review:partage_etudiants"))
+        physique = page.context["matieres_partagees"][0]
+        self.assertEqual(physique["etat"], "identique")
+        self.assertEqual({p["etat"] for p in physique["parties"]}, {"identique"})
+        self.assertNotContains(page, 'class="ie-btn-action js-ajout-partie"')
+
+
+@override_settings(**CONFIG)
+class RetirerCartesPartageesTests(TestCase):
+    def setUp(self):
+        self.ami, self.zoe = eleve("ami-r"), eleve("zoe-r")
+        self.paquet = Deck.objects.create(nom="C1", slug="c1-r", cree_par=self.ami, matiere="physique", partie="Électricité")
+        self.n1 = copie(self.ami, self.paquet, "Ohm", guid="g-r-1")
+        self.n2 = copie(self.ami, self.paquet, "Nœuds", guid="g-r-2")
+        self.mien = Deck.objects.create(nom="Mien", slug="mien-r", cree_par=self.zoe)
+        for note in (self.n1, self.n2):
+            Card.objects.create(note=note, etudiant=self.zoe, deck=self.mien)
+        self.client.force_login(self.zoe)
+
+    def test_retirer_une_carte_ne_touche_que_ma_carte(self):
+        reponse = self.client.post(reverse("anki_review:retirer_carte_partagee", args=[self.n1.id]), **AJAX)
+        self.assertEqual(reponse.json(), {"retirees": 1})
+        self.assertFalse(Card.objects.filter(etudiant=self.zoe, note=self.n1).exists())
+        self.assertTrue(Card.objects.filter(etudiant=self.zoe, note=self.n2).exists())
+        self.assertTrue(Note.objects.filter(pk=self.n1.pk, cree_par=self.ami).exists())
+        self.assertTrue(Card.objects.filter(etudiant=self.ami, note=self.n1).exists())
+
+    def test_tout_retirer_un_paquet(self):
+        reponse = self.client.post(
+            reverse("anki_review:retirer_paquet_partage", args=[self.paquet.id, self.ami.id]), **AJAX)
+        self.assertEqual(reponse.json(), {"retirees": 2})
+        self.assertFalse(Card.objects.filter(etudiant=self.zoe).exists())
+        self.assertEqual(Card.objects.filter(etudiant=self.ami).count(), 2)
+
+    def test_on_ne_retire_jamais_une_carte_qu_on_a_ecrite(self):
+        # Zoé a sa propre copie (même identifiant) d'une carte que son ami partage aussi.
+        sienne = copie(self.zoe, self.mien, "Ma version", guid="g-r-3", partagee=False)
+        copie(self.ami, self.paquet, "Version de l'ami", guid="g-r-3")
+        reponse = self.client.post(reverse("anki_review:retirer_paquet_partage", args=[self.paquet.id, self.ami.id]), **AJAX)
+        self.assertEqual(reponse.json(), {"retirees": 2})  # n1 et n2, pas la carte de Zoé
+        self.assertTrue(Card.objects.filter(etudiant=self.zoe, note=sienne).exists())
+
+    def test_boutons_retirer_selon_les_cartes_recuperees(self):
+        bouton = 'js-retrait-partie"\n                          style="display:{}'
+        page = self.client.get(reverse("anki_review:partage_etudiants"))
+        self.assertContains(page, bouton.format("inline-block"))  # partie entièrement ajoutée
+        # Une carte de plus, pas encore ajoutée : « Tout retirer » disparaît (partie incomplète).
+        copie(self.ami, self.paquet, "Puissance", guid="g-r-9")
+        page = self.client.get(reverse("anki_review:partage_etudiants"))
+        self.assertContains(page, bouton.format("none"))
+        self.assertNotContains(page, bouton.format("inline-block"))
+
+    def test_le_professeur_ne_peut_pas_retirer_ici(self):
+        self.client.force_login(prof("prof-ret"))
+        reponse = self.client.post(reverse("anki_review:retirer_carte_partagee", args=[self.n1.id]), **AJAX)
+        self.assertEqual(reponse.status_code, 403)

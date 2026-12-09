@@ -43,6 +43,8 @@ urlpatterns = [
     path("import-export/paquet/<int:deck_id>/partager-tout/", views.partager_paquet_toggle, name="partager_paquet_toggle"),
     path("import-export/paquet/<int:deck_id>/supprimer-mes-cartes/", views.supprimer_mes_cartes_paquet, name="supprimer_mes_cartes_paquet"),
     path("import-export/paquet/<int:deck_id>/<int:cree_par_id>/ajouter/", views.ajouter_paquet_partage, name="ajouter_paquet_partage"),
+    path("import-export/<int:note_id>/retirer-copie/", views.retirer_carte_partagee, name="retirer_carte_partagee"),
+    path("import-export/paquet/<int:deck_id>/<int:cree_par_id>/retirer/", views.retirer_paquet_partage, name="retirer_paquet_partage"),
 
     # Propositions de modification (quelqu'un qui n'est pas propriétaire
     # d'une note propose une correction, à valider par le propriétaire).

@@ -1098,6 +1098,7 @@ def partage_etudiants(request):
     # On n'en montre qu'UNE (la plus ancienne), et une carte dont l'identifiant est déjà dans ma
     # révision est « déjà là », quelle que soit la version que je possède.
     mes_guids = guids_de_ma_revision(request.user)
+    guids_retirables = _guids_recuperes(request.user)
     notes_partagees = list(notes_partagees)
     plus_ancienne = {}
     for note in notes_partagees:
@@ -1111,24 +1112,64 @@ def partage_etudiants(request):
         statut = "deja" if note.guid in mes_guids else "absente"
         cle = (note.deck_id, note.cree_par_id)
         groupe = groupes_partages.setdefault(cle, {"deck": note.deck, "cree_par": note.cree_par, "notes": []})
-        groupe["notes"].append({"note": note, "statut": statut})
+        groupe["notes"].append({"note": note, "statut": statut, "retirable": note.guid in guids_retirables})
 
     groupes_partages = sorted(
         groupes_partages.values(),
         key=lambda g: (_cle_tri_texte(g["deck"].nom), _cle_tri_texte(str(g["cree_par"] or ""))),
     )
     for groupe in groupes_partages:
-        groupe["tout_deja"] = all(item["statut"] == "deja" for item in groupe["notes"])
+        groupe["nb_cartes"] = len(groupe["notes"])
+        groupe["nb_cartes_deja"] = sum(1 for item in groupe["notes"] if item["statut"] == "deja")
+        groupe["nb_retirables"] = sum(1 for item in groupe["notes"] if item["retirable"])
+        groupe["tout_deja"] = groupe["nb_cartes_deja"] == groupe["nb_cartes"]
+        groupe["etat"] = _etat_recuperation(groupe["nb_cartes"], groupe["nb_cartes_deja"])
 
     # Même rangement que « mes paquets » : matière, puis partie, puis paquet (un groupe par
     # paquet source et par partageur). Les paquets sans matière vont dans « Sans matière ».
-    matieres_partagees = _grouper_matieres(groupes_partages)
+    # Chaque matière et chaque partie porte son état de récupération (tout / une partie / rien).
+    matieres_partagees = _grouper_matieres(groupes_partages, sommes=("nb_cartes", "nb_cartes_deja", "nb_retirables"))
+    for matiere in matieres_partagees:
+        for niveau in [matiere, *matiere["parties"]]:
+            niveau["etat"] = _etat_recuperation(niveau["nb_cartes"], niveau["nb_cartes_deja"])
 
     return render(request, "anki_review/partage_etudiants.html", {
         "mes_matieres": mes_matieres,
         "groupes_partages": groupes_partages,
         "matieres_partagees": matieres_partagees,
     })
+
+
+def _guids_recuperes(user):
+    """Identifiants des cartes que `user` a dans sa révision SANS en être l'auteur (récupérées chez
+    un autre élève) : ce sont les seules qu'on peut « retirer » depuis la page de partage — jamais
+    une carte qu'il a lui-même écrite, même si une copie de même identifiant est partagée."""
+    return {
+        str(g) for g in Card.objects.filter(etudiant=user)
+        .exclude(note__cree_par=user).values_list("note__guid", flat=True)
+    }
+
+
+def _retirer_cartes_recuperees(user, guids):
+    """Retire de la révision de `user` ses cartes récupérées dont l'identifiant est dans `guids`
+    (sa progression sur ces cartes est perdue ; la note, elle, reste intacte pour les autres).
+    Renvoie le nombre de cartes retirées."""
+    cartes = list(
+        Card.objects.filter(etudiant=user, note__guid__in=list(guids))
+        .exclude(note__cree_par=user).select_related("note")
+    )
+    for carte in cartes:
+        _retirer_de_ma_revision(carte, user)
+    return len(cartes)
+
+
+def _etat_recuperation(nb_cartes, nb_deja):
+    """État d'un ensemble de cartes partagées vu par l'élève : « identique » (toutes déjà dans sa
+    révision), « absente » (aucune) ou « differente » (une partie seulement) — ce sont les noms
+    des voyants de couleur (vert, gris, ambre)."""
+    if nb_cartes and nb_deja >= nb_cartes:
+        return "identique"
+    return "differente" if nb_deja else "absente"
 
 
 def guids_de_ma_revision(user):
@@ -1297,6 +1338,40 @@ def ajouter_paquet_partage(request, deck_id, cree_par_id):
         "Paquet « {} » ajouté : {} nouvelle{} carte{}, rangée{} dans « {} ». <a href=\"{}\">Changer</a>",
         deck_source.nom, nb, "s" if nb > 1 else "", "s" if nb > 1 else "", "s" if nb > 1 else "",
         destination.nom, _lien_changer(notes)))
+    return redirect("anki_review:partage_etudiants")
+
+
+@login_required
+def retirer_carte_partagee(request, note_id):
+    """« Retirer » une carte récupérée chez un autre élève : ne retire que MA carte (ma progression),
+    jamais la note ni une carte que j'ai écrite. Réservé aux étudiants, comme « Ajouter »."""
+    if request.method != "POST":
+        return redirect("anki_review:partage_etudiants")
+    if request.user.is_staff:
+        return HttpResponseForbidden("Réservé aux étudiants — le prof ne récupère pas de cartes ici.")
+    note = get_object_or_404(Note, id=note_id, partagee_avec_classe=True)
+    nb = _retirer_cartes_recuperees(request.user, [note.guid])
+    if _est_ajax(request):
+        return JsonResponse({"retirees": nb})
+    messages.success(request, "Carte retirée de ta révision." if nb else "Cette carte n'était pas dans ta révision.")
+    return redirect("anki_review:partage_etudiants")
+
+
+@login_required
+def retirer_paquet_partage(request, deck_id, cree_par_id):
+    """« Tout retirer » : retire de ma révision toutes les cartes que j'ai récupérées depuis ce
+    groupe (paquet source + partageur) — l'inverse de ajouter_paquet_partage."""
+    if request.method != "POST":
+        return redirect("anki_review:partage_etudiants")
+    if request.user.is_staff:
+        return HttpResponseForbidden("Réservé aux étudiants — le prof ne récupère pas de cartes ici.")
+    guids = Note.objects.filter(
+        deck_id=deck_id, cree_par_id=cree_par_id, partagee_avec_classe=True,
+    ).values_list("guid", flat=True)
+    nb = _retirer_cartes_recuperees(request.user, guids)
+    if _est_ajax(request):
+        return JsonResponse({"retirees": nb})
+    messages.success(request, f"{nb} carte{'s' if nb > 1 else ''} retirée{'s' if nb > 1 else ''} de ta révision.")
     return redirect("anki_review:partage_etudiants")
 
 

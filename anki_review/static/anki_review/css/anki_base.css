@@ -305,6 +305,9 @@ details[open] > .ie-groupe-entete .edition-ligne-meta::before { transform: rotat
   text-decoration: none; display: inline-block; white-space: nowrap;
 }
 .ie-btn-action:hover { background: var(--ink); color: #fff; }
+.ie-btn-action--retirer { border-color: var(--ink-soft); color: var(--ink-soft); }
+/* Voyants sur les bandeaux sombres (matières) : gris clair plutôt que gris foncé */
+.edition-ligne--matiere .ie-voyant--absente { background: #fff; opacity: .55; }
 .edition-ligne-titre { display: flex; flex-direction: column; gap: 2px; }
 .edition-ligne-titre a { color: var(--ink); font-weight: 600; text-decoration: none; }
 .edition-ligne-titre a:hover { color: var(--anki-accent-deep); }

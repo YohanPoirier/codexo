@@ -46,14 +46,20 @@
 <h2 class="ie-section-titre">Partagé par la classe</h2>
 <div class="ie-legende">
   <span class="ie-legende-item"><span class="ie-voyant ie-voyant--identique"></span> Déjà dans ta révision</span>
+  <span class="ie-legende-item"><span class="ie-voyant ie-voyant--differente"></span> Ajoutée en partie</span>
   <span class="ie-legende-item"><span class="ie-voyant ie-voyant--absente"></span> Pas encore ajoutée</span>
 </div>
+<div id="partage-classe">
 {% for m in matieres_partagees %}
   <details class="ie-groupe ie-groupe--edition" data-cle="partage-matiere-{{ m.valeur }}">
     <summary class="ie-groupe-entete edition-ligne edition-ligne--matiere">
-      <div class="edition-ligne-titre">
-        <span>{{ m.libelle }}</span>
-        <span class="edition-ligne-meta">{{ m.nb_paquets }} paquet{{ m.nb_paquets|pluralize }}</span>
+      <div class="ie-ligne-gauche">
+        <span class="ie-voyant ie-voyant--{{ m.etat }} js-voyant-niveau"
+              title="{% if m.etat == 'identique' %}Tu as déjà toute cette matière{% elif m.etat == 'differente' %}Une partie seulement de cette matière est dans ta révision{% else %}Aucune carte de cette matière n'est encore dans ta révision{% endif %}"></span>
+        <div class="edition-ligne-titre">
+          <span>{{ m.libelle }}</span>
+          <span class="edition-ligne-meta">{{ m.nb_paquets }} paquet{{ m.nb_paquets|pluralize }}</span>
+        </div>
       </div>
     </summary>
     <ul class="ie-groupe-liste">
@@ -61,9 +67,23 @@
         <li>
           <details class="ie-groupe ie-groupe--partie" data-cle="partage-partie-{{ m.valeur }}-{{ p.nom }}">
             <summary class="ie-groupe-entete edition-ligne edition-ligne--partie">
-              <div class="edition-ligne-titre">
-                <span>{{ p.nom }}</span>
-                <span class="edition-ligne-meta">{{ p.nb }} paquet{{ p.nb|pluralize }}</span>
+              <div class="ie-ligne-gauche">
+                <span class="ie-voyant ie-voyant--{{ p.etat }} js-voyant-niveau"
+                      title="{% if p.etat == 'identique' %}Tu as déjà toute cette partie{% elif p.etat == 'differente' %}Une partie seulement de cette partie est dans ta révision{% else %}Aucune carte de cette partie n'est encore dans ta révision{% endif %}"></span>
+                <div class="edition-ligne-titre">
+                  <span>{{ p.nom }}</span>
+                  <span class="edition-ligne-meta">{{ p.nb }} paquet{{ p.nb|pluralize }}</span>
+                </div>
+              </div>
+              <div class="edition-actions" onclick="event.stopPropagation()">
+                {% if not user.is_staff and p.etat != 'identique' %}
+                  <button type="button" class="ie-btn-action js-ajout-partie">Tout ajouter</button>
+                {% endif %}
+                {% if not user.is_staff %}
+                  {# « Tout retirer » : visible seulement si la partie est entièrement ajoutée (cf. majIcones) #}
+                  <button type="button" class="ie-btn-action ie-btn-action--retirer js-retrait-partie"
+                          style="display:{% if p.etat == 'identique' and p.nb_retirables %}inline-block{% else %}none{% endif %};">Tout retirer</button>
+                {% endif %}
               </div>
             </summary>
             <ul class="ie-groupe-liste">
@@ -82,6 +102,7 @@
 {% empty %}
   <p>Aucune carte partagée par d'autres élèves pour l'instant.</p>
 {% endfor %}
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -154,6 +175,8 @@ function marquerNoteAjoutee(form) {
   const voyant = ligne.querySelector('.ie-voyant');
   voyant.classList.replace('ie-voyant--absente', 'ie-voyant--identique');
   voyant.title = 'Déjà dans ta révision';
+  const retrait = ligne.querySelector('.js-retrait-note');
+  if (retrait) retrait.style.display = 'contents';
   form.remove();
 }
 
@@ -168,6 +191,34 @@ function annoncerRangement(conteneur, data) {
   lien.textContent = 'Changer';
   info.append(lien);
   conteneur.append(info);
+}
+
+// Voyants des paquets, parties et matières : vert (tout est dans ma révision), ambre (une partie
+// seulement), gris (rien), recalculés d'après les cartes. Le bouton « Tout ajouter » d'une partie
+// disparaît quand elle est complète, et « Tout retirer » n'apparaît qu'à ce moment-là.
+const TITRES_ETAT = {
+  identique: 'Tu as déjà tout',
+  differente: 'Une partie seulement est dans ta révision',
+  absente: "Aucune carte n'est encore dans ta révision",
+};
+function majIcones() {
+  document.querySelectorAll('#partage-classe details.ie-groupe').forEach(details => {
+    const voyant = details.querySelector(':scope > summary .js-voyant-niveau');
+    if (!voyant) return;
+    const cartes = [...details.querySelectorAll('.ie-sous-ligne .ie-voyant')];
+    const deja = cartes.filter(v => v.classList.contains('ie-voyant--identique')).length;
+    const etat = cartes.length && deja === cartes.length ? 'identique' : (deja ? 'differente' : 'absente');
+    voyant.classList.remove('ie-voyant--identique', 'ie-voyant--differente', 'ie-voyant--absente');
+    voyant.classList.add('ie-voyant--' + etat);
+    voyant.title = TITRES_ETAT[etat];
+    const bouton = details.querySelector(':scope > summary .js-ajout-partie');
+    if (bouton && etat === 'identique') bouton.remove();
+    // « Tout retirer » : seulement quand tout le paquet / toute la partie est ajouté(e).
+    const retirables = [...details.querySelectorAll('.js-retrait-note')].some(f => f.style.display !== 'none');
+    const peutTout = etat === 'identique' && retirables;
+    details.querySelectorAll(':scope > summary .js-retrait-paquet').forEach(f => { f.style.display = peutTout ? 'contents' : 'none'; });
+    details.querySelectorAll(':scope > summary .js-retrait-partie').forEach(b => { b.style.display = peutTout ? 'inline-block' : 'none'; });
+  });
 }
 
 function majGroupeAjout(details) {
@@ -202,12 +253,71 @@ async function envoyerAjout(form) {
       annoncerRangement(ligneTitre, data);
     }
     majGroupeAjout(details);
+    majIcones();
+    return true;
   } catch (err) {
     console.error(err);
     bouton.disabled = false;
     alert("L'ajout a échoué (" + err.message + "). Recharge la page et réessaie.");
+    return false;
   }
 }
+
+// « Tout ajouter » sur une partie : ajoute ses paquets l'un après l'autre (on s'arrête à la
+// première erreur).
+document.querySelectorAll('.js-ajout-partie').forEach(bouton => {
+  bouton.addEventListener('click', async () => {
+    const partie = bouton.closest('details.ie-groupe');
+    bouton.disabled = true;
+    for (const form of partie.querySelectorAll('form.js-ajout-paquet')) {
+      if (!await envoyerAjout(form)) {
+        bouton.disabled = false;
+        return;
+      }
+    }
+  });
+});
+
+// Retirer de ma révision (carte, paquet ou partie) : après confirmation (la progression sur ces
+// cartes est perdue), puis la page est rechargée — l'état ouvert/fermé des groupes est conservé,
+// et les boutons « Ajouter » reviennent là où il le faut.
+const MESSAGE_RETRAIT = "Retirer de ta révision ? Ta progression sur ces cartes sera perdue.";
+
+async function envoyerRetrait(form) {
+  const reponse = await fetch(form.action, {
+    method: 'POST',
+    body: new FormData(form),
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  if (!reponse.ok) throw new Error('HTTP ' + reponse.status);
+}
+
+async function retirer(formulaires, bouton) {
+  if (!confirm(MESSAGE_RETRAIT)) return;
+  bouton.disabled = true;
+  try {
+    for (const form of formulaires) await envoyerRetrait(form);
+    location.reload();
+  } catch (err) {
+    console.error(err);
+    bouton.disabled = false;
+    alert("Le retrait a échoué (" + err.message + "). Recharge la page et réessaie.");
+  }
+}
+
+document.querySelectorAll('form.js-retrait-note, form.js-retrait-paquet').forEach(form => {
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    retirer([form], form.querySelector('button'));
+  });
+});
+
+document.querySelectorAll('.js-retrait-partie').forEach(bouton => {
+  bouton.addEventListener('click', () => {
+    const partie = bouton.closest('details.ie-groupe');
+    retirer([...partie.querySelectorAll('form.js-retrait-paquet')], bouton);
+  });
+});
 
 document.querySelectorAll('form.js-ajout-note, form.js-ajout-paquet').forEach(form => {
   form.addEventListener('submit', (e) => {
