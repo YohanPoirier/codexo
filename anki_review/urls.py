@@ -14,6 +14,7 @@ urlpatterns = [
     # interpréterait "edition" comme un slug de paquet à réviser.
     path("trafic/", views.trafic, name="trafic"),
     path("edition/", views.edition_accueil, name="edition"),
+    path("edition/parties/<slug:matiere>/deplacer/", views.deplacer_partie, name="deplacer_partie"),
     path("edition/<slug:deck_slug>/", views.edition_deck, name="edition_deck"),
 
     path("paquets/ajouter/", views.ajouter_deck, name="ajouter_deck"),

@@ -53,6 +53,24 @@
                 <span>{{ p.nom }}</span>
                 <span class="edition-ligne-meta">{{ p.nb }} paquet{{ p.nb|pluralize }}</span>
               </div>
+              {% if request.user.is_staff and m.parties|length > 1 %}
+                <span class="ordre-partie">
+                  {% if p.precedente %}
+                    <form method="post" action="{% url 'anki_review:deplacer_partie' m.valeur %}">{% csrf_token %}
+                      <input type="hidden" name="partie" value="{{ p.nom }}"><input type="hidden" name="voisine" value="{{ p.precedente }}">
+                      <input type="hidden" name="retour" value="{{ request.get_full_path }}">
+                      <button type="submit" title="Monter cette partie" aria-label="Monter la partie {{ p.nom }}">↑</button>
+                    </form>
+                  {% endif %}
+                  {% if p.suivante %}
+                    <form method="post" action="{% url 'anki_review:deplacer_partie' m.valeur %}">{% csrf_token %}
+                      <input type="hidden" name="partie" value="{{ p.nom }}"><input type="hidden" name="voisine" value="{{ p.suivante }}">
+                      <input type="hidden" name="retour" value="{{ request.get_full_path }}">
+                      <button type="submit" title="Descendre cette partie" aria-label="Descendre la partie {{ p.nom }}">↓</button>
+                    </form>
+                  {% endif %}
+                </span>
+              {% endif %}
             </summary>
             <ul class="ie-groupe-liste">
               {% for groupe in p.paquets %}

@@ -12,7 +12,7 @@ professeur pour modérer. Il suit le rangement de l'auteur.
 from django.db import transaction
 from django.db.models import Q
 
-from .models import Card, Deck, Note, RegleRangement
+from .models import Card, Deck, Note, OrdrePartie, RegleRangement
 from .slugs import slug_unique
 
 NOM_PAQUET_SANS_ORIGINE = "Cartes récupérées"
@@ -168,3 +168,34 @@ def deplacer_mes_cartes(user, source, destination):
     Card.objects.filter(etudiant=user, deck=source).update(deck=destination)
     Note.objects.filter(pk__in=ids, cree_par=user).update(deck=destination)
     return len(ids)
+
+
+def rangs_parties():
+    """{(matière, partie): rang} des parties que les professeurs ont ordonnées."""
+    return {(o.matiere, o.partie): o.rang for o in OrdrePartie.objects.all()}
+
+
+@transaction.atomic
+def echanger_parties(matiere, partie, voisine, cle_tri):
+    """Échange la place de `partie` et de `voisine` (deux parties de `matiere`) dans l'ordre commun.
+    Les parties encore sans rang en reçoivent un d'abord, dans l'ordre où elles s'affichent
+    (`cle_tri` : la clé de tri alphabétique), pour que rien d'autre ne bouge. Renvoie False si
+    l'une des deux n'existe sur aucun paquet de cette matière."""
+    existantes = set(
+        Deck.objects.filter(matiere=matiere).exclude(partie="").values_list("partie", flat=True)
+    )
+    if partie not in existantes or voisine not in existantes or partie == voisine:
+        return False
+    rangs = {o.partie: o for o in OrdrePartie.objects.filter(matiere=matiere)}
+    classees = sorted(
+        existantes,
+        key=lambda nom: (nom not in rangs, rangs[nom].rang if nom in rangs else 0, cle_tri(nom)),
+    )
+    for position, nom in enumerate(classees):
+        OrdrePartie.objects.update_or_create(matiere=matiere, partie=nom, defaults={"rang": position})
+    a = OrdrePartie.objects.get(matiere=matiere, partie=partie)
+    b = OrdrePartie.objects.get(matiere=matiere, partie=voisine)
+    a.rang, b.rang = b.rang, a.rang
+    a.save(update_fields=["rang"])
+    b.save(update_fields=["rang"])
+    return True

@@ -61,6 +61,7 @@ def _grouper_matieres(items, sommes=()):
     (ex. "dues", "total") sont additionnées au niveau de la partie et de la matière. Les paquets
     sans matière forment la pseudo-matière « Sans matière » (à plat, sans parties)."""
     libelles = dict(Deck.Matiere.choices)
+    rangs = gestion_paquets.rangs_parties()
     par_matiere = {}
     sans_matiere = []
     for item in items:
@@ -82,10 +83,17 @@ def _grouper_matieres(items, sommes=()):
                 par_partie.setdefault(item["deck"].partie, []).append(item)
             else:
                 directs.append(item)
+        # Parties ordonnées par les professeurs d'abord (leur rang), puis les autres par ordre
+        # alphabétique sans accents.
         parties = [
             {"nom": nom, "paquets": paquets, "nb": len(paquets), **_totaux(paquets)}
-            for nom, paquets in sorted(par_partie.items(), key=lambda kv: _cle_tri_texte(kv[0]))
+            for nom, paquets in sorted(par_partie.items(), key=lambda kv: (
+                (valeur, kv[0]) not in rangs, rangs.get((valeur, kv[0]), 0), _cle_tri_texte(kv[0])))
         ]
+        # Voisines affichées, pour les flèches ↑ ↓ de la page d'édition.
+        for i, partie in enumerate(parties):
+            partie["precedente"] = parties[i - 1]["nom"] if i > 0 else ""
+            partie["suivante"] = parties[i + 1]["nom"] if i < len(parties) - 1 else ""
         matieres.append({
             "valeur": valeur, "libelle": libelles.get(valeur, valeur),
             "parties": parties, "paquets": directs, "nb_paquets": len(elements), **_totaux(elements),
@@ -440,6 +448,20 @@ def edition_accueil(request):
     return render(request, "anki_review/edition_accueil.html", {
         "matieres": matieres, "filtre_mes": filtre_mes, "propositions": propositions,
     })
+
+
+@login_required
+def deplacer_partie(request, matiere):
+    """Monte ou descend une partie d'un cran dans sa matière (POST : `partie` et la voisine
+    `voisine` avec laquelle elle échange sa place, telle qu'affichée). Réservé aux professeurs ;
+    l'ordre est commun à tous."""
+    if request.method != "POST" or not request.user.is_staff:
+        return HttpResponseForbidden()
+    partie = request.POST.get("partie", "")
+    voisine = request.POST.get("voisine", "")
+    if not gestion_paquets.echanger_parties(matiere, partie, voisine, _cle_tri_texte):
+        messages.error(request, "Cette partie n'a pas pu être déplacée.")
+    return redirect(request.POST.get("retour") if request.POST.get("retour", "").startswith("/anki/") else "anki_review:edition")
 
 
 @login_required

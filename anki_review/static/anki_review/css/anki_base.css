@@ -634,3 +634,8 @@ details.ie-groupe.ie-groupe--partie > summary.edition-ligne.edition-ligne--parti
   outline: 2px solid var(--anki-accent); outline-offset: 1px;
 }
 .ie-dest-champ input[type="text"] { margin-top: 6px; }
+
+/* Flèches ↑ ↓ pour ordonner les parties (professeurs, page d'édition). */
+.ordre-partie { display: inline-flex; gap: 4px; margin-left: auto; }
+.ordre-partie form { margin: 0; }
+.ordre-partie button { border: 1px solid #ccc; background: #fff; border-radius: 6px; min-width: 32px; min-height: 32px; cursor: pointer; font-size: 1rem; }

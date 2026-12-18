@@ -63,6 +63,23 @@ class Deck(models.Model):
         return self.nom
 
 
+class OrdrePartie(models.Model):
+    """Rang d'une partie (sous-matière) dans sa matière, réglé par les professeurs depuis la page
+    d'édition. Commun à tous les utilisateurs et identifié par le NOM de la partie (la partie
+    n'est que du texte sur les paquets). Une partie sans rang passe après les autres, par ordre
+    alphabétique."""
+    matiere = models.CharField(max_length=30)
+    partie = models.CharField(max_length=100)
+    rang = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["matiere", "partie"], name="ordre_partie_unique")]
+        ordering = ["matiere", "rang"]
+
+    def __str__(self):
+        return f"{self.matiere} › {self.partie} ({self.rang})"
+
+
 class Note(models.Model):
     """
     Contenu d'une carte, indépendant de l'étudiant qui la révise.
