@@ -67,3 +67,17 @@ class OrdrePartiesTests(TestCase):
         self.client.force_login(eleve("carl"))
         html = self.client.get(reverse("anki_review:edition")).content.decode()
         self.assertNotIn("Monter la partie", html)
+
+
+@override_settings(**CONFIG)
+class OrdreCartesPartageTests(TestCase):
+    def test_cartes_du_partage_dans_l_ordre_de_creation(self):
+        from .tests_rangement import carte_de
+        auteur, lecteur = prof("auteur-p"), eleve("lecteur")
+        deck = paquet(auteur, "Optique", partie="")
+        for texte in ("première", "deuxième", "troisième"):
+            carte_de(auteur, deck, texte)
+        self.client.force_login(lecteur)
+        html = self.client.get(reverse("anki_review:partage_etudiants")).content.decode()
+        self.assertLess(html.index("première"), html.index("deuxième"))
+        self.assertLess(html.index("deuxième"), html.index("troisième"))

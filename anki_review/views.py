@@ -1095,7 +1095,7 @@ def partage_etudiants(request):
       chaque groupe, avec le voyant global du groupe ; matieres_partagees
       range ces groupes par matière, partie, paquet (comme mes_matieres).
     """
-    mes_notes = Note.objects.filter(cree_par=request.user).select_related("deck").order_by("-modifie_le")
+    mes_notes = Note.objects.filter(cree_par=request.user).select_related("deck").order_by("id")
 
     mes_paquets = {}
     for note in mes_notes:
@@ -1113,7 +1113,7 @@ def partage_etudiants(request):
         Note.objects.filter(partagee_avec_classe=True)
         .exclude(cree_par=request.user)
         .select_related("deck", "cree_par")
-        .order_by("-modifie_le")
+        .order_by("id")
     )
     # Une carte est reconnue par son identifiant (guid), pas par la ligne en base : deux élèves qui
     # ont chacun leur copie de la même carte (ex. un .apkg échangé) la partagent sous deux notes.
